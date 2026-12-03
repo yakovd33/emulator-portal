@@ -1,5 +1,13 @@
 # 8051 Studio Assembly Simulator - File Operations
 
+## Search and deployment
+
+The portal (`index.html`) links to the 8051 simulator and both pages include
+search and social-sharing descriptions. Once the public production domain is
+known, add absolute canonical URLs for both pages and publish a sitemap with
+their production URLs; submit it to your search engine webmaster tools. Use
+one preferred domain and redirect alternate domains to it.
+
 ## Welcome! 👋
 
 Your 8051 MCS-51 Assembly Simulator has been enhanced with **professional file management capabilities**.
