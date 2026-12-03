@@ -1,0 +1,1328 @@
+<!DOCTYPE html>
+<html lang="en" class="dark scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SiliconBench — Browser-Based Chip &amp; ISA Simulators</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'ui-monospace', 'monospace']
+                    }
+                }
+            }
+        };
+    </script>
+    <style>
+        /* Custom sleek scrollbars */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #0b1120; }
+        ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #334155; }
+
+        /* Subtle engineering circuit grid background */
+        .bg-grid-pattern {
+            background-image:
+                linear-gradient(to right, rgba(30, 41, 59, 0.35) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(30, 41, 59, 0.35) 1px, transparent 1px);
+            background-size: 32px 32px;
+        }
+
+        /* Ad Spec Inspector Mode */
+        .ad-slot {
+            position: relative;
+            transition: all 0.2s ease;
+        }
+        .ad-spec-overlay {
+            display: none;
+        }
+        body.show-ad-specs .ad-slot {
+            outline: 2px dashed #f59e0b !important;
+            outline-offset: 2px;
+            background-color: rgba(245, 158, 11, 0.08) !important;
+            box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.08);
+        }
+        body.show-ad-specs .ad-spec-overlay {
+            display: flex !important;
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-[#0b1120] text-slate-200 font-sans antialiased selection:bg-sky-500/30 selection:text-sky-200">
+
+    <!-- ===================================================================== -->
+    <!-- 1. TOP NAVIGATION BAR                                                 -->
+    <!-- ===================================================================== -->
+    <header class="sticky top-0 z-40 bg-[#0b1120]/90 backdrop-blur-md border-b border-slate-800/90">
+        <div class="max-w-[1440px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+            <!-- Brand -->
+            <a href="#top" class="flex items-center gap-2.5 shrink-0 group">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-500 via-cyan-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-sky-500/20 group-hover:scale-105 transition">
+                    <i data-lucide="cpu" class="w-5 h-5 text-white"></i>
+                </div>
+                <div>
+                    <div class="flex items-center gap-1.5">
+                        <span class="text-base font-extrabold tracking-tight text-slate-100">SiliconBench</span>
+                        <span class="hidden sm:inline-block px-1.5 py-0.5 text-[10px] font-mono font-semibold bg-sky-500/15 text-sky-400 border border-sky-500/30 rounded">PORTAL</span>
+                    </div>
+                    <p class="text-[11px] text-slate-400 leading-none hidden md:block">Browser-Based Chip &amp; ISA Simulators</p>
+                </div>
+            </a>
+
+            <!-- Desktop Nav Links -->
+            <nav class="hidden lg:flex items-center gap-1 text-xs font-medium text-slate-300">
+                <a href="#catalog" class="px-3 py-2 rounded-lg hover:bg-slate-800/80 hover:text-sky-400 transition">Simulators</a>
+                <a href="#tracks" class="px-3 py-2 rounded-lg hover:bg-slate-800/80 hover:text-sky-400 transition">Learning Paths</a>
+                <a href="#isa-widget" class="px-3 py-2 rounded-lg hover:bg-slate-800/80 hover:text-sky-400 transition">ISA Reference</a>
+                <button type="button" data-toast="Interactive IC Pinout Atlas coming in v2.1" class="px-3 py-2 rounded-lg hover:bg-slate-800/80 hover:text-sky-400 transition">Pinouts</button>
+                <a href="#sponsor-footer" class="px-3 py-2 rounded-lg hover:bg-slate-800/80 hover:text-amber-300 transition">Advertise / Sponsors</a>
+            </nav>
+
+            <!-- Right Utilities -->
+            <div class="flex items-center gap-2 sm:gap-2.5">
+                <!-- Quick Search Shortcut -->
+                <button id="btn-quick-search" type="button" class="hidden sm:flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700/80 text-xs text-slate-400 hover:text-slate-200 transition" title="Jump to Search (Press /)">
+                    <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400"></i>
+                    <span class="hidden xl:inline">Search chips...</span>
+                    <kbd class="px-1.5 py-0.5 text-[10px] font-mono bg-slate-800 text-slate-300 rounded border border-slate-700">/</kbd>
+                </button>
+
+                <!-- Favorites Filter Button -->
+                <button id="btn-favorites-filter" type="button" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700/80 text-xs font-medium text-slate-300 transition">
+                    <i data-lucide="star" class="w-3.5 h-3.5 text-amber-400"></i>
+                    <span class="hidden sm:inline">Favorites</span>
+                    <span id="fav-count-badge" class="px-1.5 py-0.5 text-[10px] font-mono font-bold rounded-full bg-slate-800 text-amber-300 border border-slate-700">0</span>
+                </button>
+
+                <!-- Show Ad Specs Toggle -->
+                <label class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-slate-900/90 border border-slate-800 hover:border-amber-500/40 cursor-pointer transition select-none" title="Highlight all IAB ad placement zones & dimensions">
+                    <input id="toggle-ad-specs" type="checkbox" class="sr-only peer">
+                    <div class="w-7 h-4 bg-slate-700 peer-checked:bg-amber-500 rounded-full relative transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:w-3 after:h-3 after:bg-white after:rounded-full after:transition-transform peer-checked:after:translate-x-3"></div>
+                    <span class="text-[11px] font-mono font-medium text-slate-300 peer-checked:text-amber-300">Ad Specs</span>
+                </label>
+            </div>
+        </div>
+    </header>
+
+    <!-- ===================================================================== -->
+    <!-- 2. HERO SECTION + FLAGSHIP 8051 STUDIO SPOTLIGHT                      -->
+    <!-- ===================================================================== -->
+    <section id="top" class="relative border-b border-slate-800/80 bg-grid-pattern overflow-hidden">
+        <div class="absolute inset-0 bg-gradient-to-b from-sky-500/5 via-transparent to-[#0b1120] pointer-events-none"></div>
+
+        <div class="relative max-w-[1440px] mx-auto px-4 sm:px-6 py-8 lg:py-10">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+                <!-- Left Hero Copy -->
+                <div class="lg:col-span-7 space-y-4">
+                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-sky-500/10 border border-sky-500/30 text-sky-300 text-xs font-mono">
+                        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                        <span>Zero-Install WebAssembly &amp; JS Silicon Lab</span>
+                    </div>
+
+                    <h1 class="text-3xl sm:text-4xl lg:text-[42px] font-extrabold tracking-tight text-slate-100 leading-[1.12]">
+                        Simulate Real Silicon <br class="hidden sm:inline">
+                        <span class="text-transparent bg-clip-text bg-gradient-to-r from-sky-400 via-cyan-300 to-indigo-400">in Your Browser</span>
+                    </h1>
+
+                    <p class="text-sm sm:text-base text-slate-400 max-w-2xl leading-relaxed">
+                        Write assembly, step clock-by-clock, inspect live registers, flags, stacks, RAM matrices, and I/O port LEDs across classic microcontrollers, modern RISC CPUs, and digital logic circuits.
+                    </p>
+
+                    <!-- Quick Stats -->
+                    <div class="flex flex-wrap items-center gap-3 pt-1">
+                        <div class="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-900/90 border border-slate-800 text-xs">
+                            <i data-lucide="layers" class="w-4 h-4 text-sky-400"></i>
+                            <span class="font-mono font-bold text-slate-100">16+</span>
+                            <span class="text-slate-400">Architectures</span>
+                        </div>
+                        <div class="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-900/90 border border-slate-800 text-xs">
+                            <i data-lucide="zap" class="w-4 h-4 text-emerald-400"></i>
+                            <span class="font-mono font-bold text-slate-100">Zero</span>
+                            <span class="text-slate-400">Install</span>
+                        </div>
+                        <div class="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-900/90 border border-slate-800 text-xs">
+                            <i data-lucide="activity" class="w-4 h-4 text-indigo-400"></i>
+                            <span class="font-mono font-bold text-slate-100">Real-Time</span>
+                            <span class="text-slate-400">Registers &amp; Memory</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Flagship Spotlight Card: 8051 Studio -->
+                <div class="lg:col-span-5">
+                    <div class="relative rounded-2xl bg-gradient-to-b from-slate-900 to-[#0f172a] border border-sky-500/40 p-5 shadow-2xl shadow-sky-950/50">
+                        <div class="flex items-center justify-between gap-2 mb-3">
+                            <div class="flex items-center gap-2">
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 flex items-center gap-1.5">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                                    LIVE FLAGSHIP
+                                </span>
+                                <span class="text-[11px] font-mono text-slate-400">Intel MCS-51</span>
+                            </div>
+                            <span class="text-[11px] font-mono text-sky-400">v2.4 IDE</span>
+                        </div>
+
+                        <div class="flex items-start gap-3 mb-3">
+                            <div class="w-11 h-11 rounded-xl bg-sky-500/15 border border-sky-500/35 flex items-center justify-center shrink-0">
+                                <i data-lucide="microchip" class="w-6 h-6 text-sky-400"></i>
+                            </div>
+                            <div>
+                                <h2 class="text-lg font-bold text-slate-100">8051 Studio (MCS-51)</h2>
+                                <p class="text-xs text-slate-400 mt-0.5 leading-relaxed">
+                                    Full-featured 8051 assembly IDE with real-time syntax/semantic linting, line-by-line stepping, clickable PSW flags, and visual byte-level RAM editing.
+                                </p>
+                            </div>
+                        </div>
+
+                        <!-- Technical Specs Grid -->
+                        <div class="grid grid-cols-2 gap-2 mb-4 font-mono text-[11px]">
+                            <div class="px-2.5 py-1.5 rounded-lg bg-slate-950/80 border border-slate-800 flex items-center justify-between">
+                                <span class="text-slate-500">Core</span>
+                                <span class="text-sky-300 font-semibold">8-Bit CISC</span>
+                            </div>
+                            <div class="px-2.5 py-1.5 rounded-lg bg-slate-950/80 border border-slate-800 flex items-center justify-between">
+                                <span class="text-slate-500">Memory</span>
+                                <span class="text-emerald-300 font-semibold">128B RAM + SFR</span>
+                            </div>
+                            <div class="px-2.5 py-1.5 rounded-lg bg-slate-950/80 border border-slate-800 flex items-center justify-between">
+                                <span class="text-slate-500">Editor</span>
+                                <span class="text-indigo-300 font-semibold">Live Linter</span>
+                            </div>
+                            <div class="px-2.5 py-1.5 rounded-lg bg-slate-950/80 border border-slate-800 flex items-center justify-between">
+                                <span class="text-slate-500">Hardware</span>
+                                <span class="text-amber-300 font-semibold">P0–P3 LEDs</span>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center gap-2.5">
+                            <button type="button" id="btn-launch-flagship" class="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold shadow-lg shadow-sky-500/25 transition active:scale-[0.99]">
+                                <i data-lucide="play" class="w-4 h-4"></i>
+                                <span>Launch 8051 Studio</span>
+                            </button>
+                            <a href="#catalog" class="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold border border-slate-700 transition">
+                                Browse All
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- 3. TOP LEADERBOARD AD PLACEMENT (728x90 Desktop / 320x50 Mobile)      -->
+    <!-- ===================================================================== -->
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 pt-5">
+        <div class="flex flex-col items-center">
+            <div class="ad-slot w-full max-w-[728px] min-h-[56px] sm:h-[90px] rounded-xl bg-slate-900/75 border border-slate-800/90 flex items-center justify-between px-4 sm:px-6 py-2.5 gap-4 overflow-hidden">
+                <!-- Ad Spec Blueprint Overlay (visible when toggle ON) -->
+                <div class="ad-spec-overlay absolute inset-0 bg-amber-950/85 backdrop-blur-[2px] z-10 items-center justify-between px-4 font-mono text-xs text-amber-200">
+                    <span class="font-bold">AD SLOT #1 — TOP LEADERBOARD</span>
+                    <span class="px-2 py-0.5 rounded bg-amber-500/20 border border-amber-400/50 text-amber-300">728×90 Desktop · 320×50 Mobile</span>
+                </div>
+
+                <div class="flex items-center gap-3 min-w-0">
+                    <div class="w-9 h-9 rounded-lg bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center shrink-0">
+                        <i data-lucide="circuit-board" class="w-5 h-5 text-emerald-400"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-2">
+                            <span class="px-1.5 py-0.5 text-[9px] font-mono uppercase tracking-wider rounded bg-slate-800 text-slate-400 border border-slate-700">Sponsored</span>
+                            <span class="text-xs sm:text-sm font-bold text-slate-100 truncate">ProtoFab PCB — 4-Layer Prototypes in 48 Hours</span>
+                        </div>
+                        <p class="text-[11px] text-slate-400 truncate hidden sm:block">Free impedance control &amp; SMT assembly coupons for embedded engineers &amp; students.</p>
+                    </div>
+                </div>
+                <button type="button" data-toast="Sponsor slot (728×90 Leaderboard) — Replace with AdSense or direct sponsor tag." class="shrink-0 px-3 py-1.5 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/35 text-emerald-300 border border-emerald-500/40 text-xs font-semibold transition">
+                    Get Quote →
+                </button>
+            </div>
+            <span class="mt-1 text-[10px] font-mono text-slate-600">Advertisement · 728×90 Leaderboard Slot</span>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- 4. MAIN PORTAL BODY: CATALOG (LEFT) + STICKY SIDEBAR (RIGHT)          -->
+    <!-- ===================================================================== -->
+    <main id="catalog" class="max-w-[1440px] mx-auto px-4 sm:px-6 py-6">
+        <div class="flex flex-col lg:flex-row gap-6 items-start">
+
+            <!-- ============================================================= -->
+            <!-- MAIN CONTENT COLUMN: FILTERS + SIMULATOR GRID                 -->
+            <!-- ============================================================= -->
+            <div class="flex-1 min-w-0 w-full space-y-5">
+
+                <!-- Filter & Search Controls Bar -->
+                <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-3.5 sm:p-4 space-y-3">
+                    <div class="flex flex-col sm:flex-row gap-2.5">
+                        <!-- Search Input -->
+                        <div class="relative flex-1">
+                            <i data-lucide="search" class="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                            <input id="catalog-search" type="text" placeholder="Search by chip, vendor, ISA, or tag (e.g. 8051, RISC-V, 8-bit, verilog, stack)..." class="w-full bg-slate-950 border border-slate-700/90 focus:border-sky-500 rounded-xl pl-9 pr-9 py-2 text-xs sm:text-sm text-slate-100 placeholder-slate-500 outline-none transition">
+                            <button id="btn-clear-search" type="button" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200 text-xs font-bold px-1" aria-label="Clear search">✕</button>
+                        </div>
+
+                        <!-- Sort Dropdown -->
+                        <div class="flex items-center gap-2 shrink-0">
+                            <label for="catalog-sort" class="text-xs text-slate-400 hidden sm:inline">Sort:</label>
+                            <select id="catalog-sort" class="w-full sm:w-auto bg-slate-950 border border-slate-700/90 focus:border-sky-500 rounded-xl px-3 py-2 text-xs font-medium text-slate-200 outline-none cursor-pointer">
+                                <option value="popular">Popular</option>
+                                <option value="name">Name (A–Z)</option>
+                                <option value="bits">Bit Width (High → Low)</option>
+                                <option value="status">Status (Live First)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Category Filter Pills + Result Count -->
+                    <div class="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+                        <div id="category-pills" class="flex flex-wrap items-center gap-1.5"></div>
+                        <span id="catalog-count" class="text-[11px] font-mono text-slate-400">Showing 16 simulators</span>
+                    </div>
+
+                    <!-- Active Track Banner (hidden unless a Learning Track is clicked) -->
+                    <div id="active-track-banner" class="hidden items-center justify-between gap-2 px-3 py-2 rounded-xl bg-indigo-500/15 border border-indigo-500/35 text-xs text-indigo-200">
+                        <div class="flex items-center gap-2">
+                            <i data-lucide="compass" class="w-4 h-4 text-indigo-400 shrink-0"></i>
+                            <span>Filtering by Engineering Track: <strong id="active-track-name" class="text-white"></strong></span>
+                        </div>
+                        <button id="btn-clear-track" type="button" class="px-2 py-0.5 rounded-md bg-indigo-500/25 hover:bg-indigo-500/40 text-indigo-200 font-semibold transition">Clear Track</button>
+                    </div>
+                </div>
+
+                <!-- Simulator Cards Grid (includes Native In-Feed Sponsored Card) -->
+                <div id="simulator-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+
+                <!-- Empty State -->
+                <div id="catalog-empty" class="hidden text-center py-14 px-4 rounded-2xl bg-slate-900/60 border border-slate-800">
+                    <div class="w-12 h-12 rounded-xl bg-slate-800 flex items-center justify-center mx-auto mb-3">
+                        <i data-lucide="search-x" class="w-6 h-6 text-slate-400"></i>
+                    </div>
+                    <h3 class="text-sm font-bold text-slate-200">No matching chip simulators found</h3>
+                    <p class="text-xs text-slate-400 mt-1">Try clearing your search query, category filter, or favorites toggle.</p>
+                    <button id="btn-reset-filters" type="button" class="mt-4 px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold transition">Reset All Filters</button>
+                </div>
+            </div>
+
+            <!-- ============================================================= -->
+            <!-- RIGHT-HAND STICKY SIDEBAR (Desktop lg+)                       -->
+            <!-- ============================================================= -->
+            <aside class="w-full lg:w-[316px] shrink-0 lg:sticky lg:top-20 space-y-5">
+
+                <!-- 300x250 Medium Rectangle Ad Unit -->
+                <div class="flex flex-col items-center">
+                    <div class="ad-slot w-full max-w-[300px] h-[250px] rounded-2xl bg-gradient-to-br from-slate-900 via-[#0f172a] to-indigo-950/60 border border-slate-800 p-5 flex flex-col justify-between overflow-hidden">
+                        <div class="ad-spec-overlay absolute inset-0 bg-amber-950/85 backdrop-blur-[2px] z-10 flex-col items-center justify-center p-4 text-center font-mono text-xs text-amber-200 gap-2">
+                            <span class="font-bold">AD SLOT #2 — SIDEBAR MREC</span>
+                            <span class="px-2 py-0.5 rounded bg-amber-500/20 border border-amber-400/50 text-amber-300">300×250 Medium Rectangle</span>
+                            <span class="text-[10px] text-amber-200/80">High-viewability above-the-fold unit</span>
+                        </div>
+
+                        <div class="flex items-center justify-between">
+                            <span class="px-1.5 py-0.5 text-[9px] font-mono uppercase rounded bg-slate-800 text-slate-400 border border-slate-700">Sponsored</span>
+                            <i data-lucide="radio" class="w-4 h-4 text-sky-400"></i>
+                        </div>
+
+                        <div>
+                            <h3 class="text-base font-bold text-slate-100 leading-snug">USB-C 16-Channel Logic Analyzer</h3>
+                            <p class="text-xs text-slate-400 mt-1.5 leading-relaxed">Decode SPI, I2C, UART &amp; CAN at 400 MS/s with open-source PulseView support.</p>
+                        </div>
+
+                        <button type="button" data-toast="Sponsor slot (300×250 Medium Rectangle)" class="w-full py-2 rounded-xl bg-sky-600/20 hover:bg-sky-600/35 text-sky-300 border border-sky-500/40 text-xs font-semibold transition">
+                            Explore Hardware →
+                        </button>
+                    </div>
+                    <span class="mt-1 text-[10px] font-mono text-slate-600">Advertisement · 300×250</span>
+                </div>
+
+                <!-- Quick ISA Links / Popular Cheat Sheets Widget -->
+                <div id="isa-widget" class="bg-slate-900/85 border border-slate-800 rounded-2xl p-4">
+                    <div class="flex items-center justify-between mb-3">
+                        <div class="flex items-center gap-2">
+                            <i data-lucide="book-open" class="w-4 h-4 text-indigo-400"></i>
+                            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-200">Quick ISA Cheat Sheets</h3>
+                        </div>
+                        <span class="text-[10px] font-mono text-slate-500">PDF / Web</span>
+                    </div>
+
+                    <div class="space-y-1.5 text-xs">
+                        <button type="button" data-cheat="8051" class="w-full flex items-center justify-between px-3 py-2 rounded-xl bg-slate-950/80 hover:bg-slate-800/80 border border-slate-800 hover:border-sky-500/40 transition group">
+                            <span class="font-medium text-slate-200 group-hover:text-sky-300">8051 (MCS-51) Opcodes</span>
+                            <span class="font-mono text-[10px] text-slate-500">8-bit →</span>
+                        </button>
+                        <button type="button" data-cheat="arm" class="w-full flex items-center justify-between px-3 py-2 rounded-xl bg-slate-950/80 hover:bg-slate-800/80 border border-slate-800 hover:border-sky-500/40 transition group">
+                            <span class="font-medium text-slate-200 group-hover:text-sky-300">ARM Thumb-2 Reference</span>
+                            <span class="font-mono text-[10px] text-slate-500">32-bit →</span>
+                        </button>
+                        <button type="button" data-cheat="riscv" class="w-full flex items-center justify-between px-3 py-2 rounded-xl bg-slate-950/80 hover:bg-slate-800/80 border border-slate-800 hover:border-sky-500/40 transition group">
+                            <span class="font-medium text-slate-200 group-hover:text-sky-300">RISC-V RV32I Green Card</span>
+                            <span class="font-mono text-[10px] text-slate-500">32-bit →</span>
+                        </button>
+                        <button type="button" data-cheat="x86" class="w-full flex items-center justify-between px-3 py-2 rounded-xl bg-slate-950/80 hover:bg-slate-800/80 border border-slate-800 hover:border-sky-500/40 transition group">
+                            <span class="font-medium text-slate-200 group-hover:text-sky-300">Intel x86-16 (8086) Flags</span>
+                            <span class="font-mono text-[10px] text-slate-500">16-bit →</span>
+                        </button>
+                        <button type="button" data-cheat="logic" class="w-full flex items-center justify-between px-3 py-2 rounded-xl bg-slate-950/80 hover:bg-slate-800/80 border border-slate-800 hover:border-sky-500/40 transition group">
+                            <span class="font-medium text-slate-200 group-hover:text-sky-300">Boolean &amp; Logic Gates</span>
+                            <span class="font-mono text-[10px] text-slate-500">HDL →</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 300x600 Half-Page / Skyscraper Ad Unit -->
+                <div class="hidden lg:flex flex-col items-center">
+                    <div class="ad-slot w-[300px] h-[600px] rounded-2xl bg-gradient-to-b from-slate-900 via-[#0f172a] to-sky-950/40 border border-slate-800 p-6 flex flex-col justify-between overflow-hidden">
+                        <div class="ad-spec-overlay absolute inset-0 bg-amber-950/85 backdrop-blur-[2px] z-10 flex-col items-center justify-center p-5 text-center font-mono text-xs text-amber-200 gap-2">
+                            <span class="font-bold">AD SLOT #4 — STICKY SKYSCRAPER</span>
+                            <span class="px-2 py-0.5 rounded bg-amber-500/20 border border-amber-400/50 text-amber-300">300×600 Half-Page</span>
+                            <span class="text-[10px] text-amber-200/80">Premium sticky desktop sidebar unit</span>
+                        </div>
+
+                        <div class="flex items-center justify-between">
+                            <span class="px-1.5 py-0.5 text-[9px] font-mono uppercase rounded bg-slate-800 text-slate-400 border border-slate-700">Sponsored</span>
+                            <span class="text-[10px] font-mono text-sky-400">CLOUD FPGA</span>
+                        </div>
+
+                        <div class="space-y-4 my-auto">
+                            <div class="w-12 h-12 rounded-2xl bg-indigo-500/15 border border-indigo-500/35 flex items-center justify-center">
+                                <i data-lucide="server" class="w-6 h-6 text-indigo-400"></i>
+                            </div>
+                            <h3 class="text-xl font-extrabold text-slate-100 leading-tight">Synthesize Verilog &amp; SystemVerilog in the Cloud</h3>
+                            <p class="text-xs text-slate-400 leading-relaxed">
+                                Run Yosys, Verilator, and formal verification pipelines on 64-core cloud runners with instant VCD waveform streaming.
+                            </p>
+                            <ul class="space-y-2 text-xs text-slate-300 font-mono">
+                                <li class="flex items-center gap-2"><span class="text-emerald-400">✓</span> Free tier for students</li>
+                                <li class="flex items-center gap-2"><span class="text-emerald-400">✓</span> GitHub Actions native</li>
+                                <li class="flex items-center gap-2"><span class="text-emerald-400">✓</span> Lattice &amp; Xilinx targets</li>
+                            </ul>
+                        </div>
+
+                        <button type="button" data-toast="Sponsor slot (300×600 Half-Page Skyscraper)" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shadow-lg shadow-indigo-500/20 transition">
+                            Start Free Cloud Lab
+                        </button>
+                    </div>
+                    <span class="mt-1 text-[10px] font-mono text-slate-600">Advertisement · 300×600 Half-Page</span>
+                </div>
+            </aside>
+        </div>
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- 5. CURATED ENGINEERING TRACKS                                         -->
+    <!-- ===================================================================== -->
+    <section id="tracks" class="max-w-[1440px] mx-auto px-4 sm:px-6 py-8 border-t border-slate-800/80">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2 mb-5">
+            <div>
+                <span class="text-[11px] font-mono uppercase tracking-wider text-sky-400">Guided Curricula</span>
+                <h2 class="text-xl font-extrabold text-slate-100 mt-0.5">Curated Engineering Tracks</h2>
+            </div>
+            <p class="text-xs text-slate-400">Click any track to filter the simulator catalog along that learning path.</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <!-- Track 1 -->
+            <button type="button" data-track-id="embedded" class="text-left group rounded-2xl bg-slate-900/80 hover:bg-slate-900 border border-slate-800 hover:border-sky-500/50 p-5 transition flex flex-col justify-between">
+                <div>
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="px-2 py-0.5 rounded-md text-[10px] font-mono font-semibold bg-sky-500/15 text-sky-300 border border-sky-500/30">TRACK 01</span>
+                        <i data-lucide="arrow-up-right" class="w-4 h-4 text-slate-500 group-hover:text-sky-400 transition"></i>
+                    </div>
+                    <h3 class="text-base font-bold text-slate-100 group-hover:text-sky-300 transition">Embedded Systems 101</h3>
+                    <p class="text-xs text-slate-400 mt-1 leading-relaxed">Master bare-metal registers, interrupts, bit-addressable ports, and timers from 8-bit to 32-bit MCUs.</p>
+                </div>
+                <div class="mt-4 pt-3 border-t border-slate-800/80 flex items-center gap-1.5 font-mono text-[11px] text-sky-300">
+                    <span>8051</span><span class="text-slate-600">→</span><span>AVR</span><span class="text-slate-600">→</span><span>ARM Cortex-M0+</span>
+                </div>
+            </button>
+
+            <!-- Track 2 -->
+            <button type="button" data-track-id="arch" class="text-left group rounded-2xl bg-slate-900/80 hover:bg-slate-900 border border-slate-800 hover:border-indigo-500/50 p-5 transition flex flex-col justify-between">
+                <div>
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="px-2 py-0.5 rounded-md text-[10px] font-mono font-semibold bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">TRACK 02</span>
+                        <i data-lucide="arrow-up-right" class="w-4 h-4 text-slate-500 group-hover:text-indigo-400 transition"></i>
+                    </div>
+                    <h3 class="text-base font-bold text-slate-100 group-hover:text-indigo-300 transition">Computer Architecture</h3>
+                    <p class="text-xs text-slate-400 mt-1 leading-relaxed">Go from NAND gates and combinational datapaths to pipelined load-store RISC instruction sets.</p>
+                </div>
+                <div class="mt-4 pt-3 border-t border-slate-800/80 flex items-center gap-1.5 font-mono text-[11px] text-indigo-300">
+                    <span>Logic Gates</span><span class="text-slate-600">→</span><span>LC-3</span><span class="text-slate-600">→</span><span>RISC-V</span>
+                </div>
+            </button>
+
+            <!-- Track 3 -->
+            <button type="button" data-track-id="retro" class="text-left group rounded-2xl bg-slate-900/80 hover:bg-slate-900 border border-slate-800 hover:border-emerald-500/50 p-5 transition flex flex-col justify-between">
+                <div>
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="px-2 py-0.5 rounded-md text-[10px] font-mono font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">TRACK 03</span>
+                        <i data-lucide="arrow-up-right" class="w-4 h-4 text-slate-500 group-hover:text-emerald-400 transition"></i>
+                    </div>
+                    <h3 class="text-base font-bold text-slate-100 group-hover:text-emerald-300 transition">Retro Computing Classics</h3>
+                    <p class="text-xs text-slate-400 mt-1 leading-relaxed">Explore the legendary CPUs that powered home computers, arcade cabinets, and 8/16-bit consoles.</p>
+                </div>
+                <div class="mt-4 pt-3 border-t border-slate-800/80 flex items-center gap-1.5 font-mono text-[11px] text-emerald-300">
+                    <span>MOS 6502</span><span class="text-slate-600">→</span><span>Zilog Z80</span><span class="text-slate-600">→</span><span>Motorola 68000</span>
+                </div>
+            </button>
+        </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- 6. BOTTOM BANNER AD SLOT (970x90 / 728x90)                            -->
+    <!-- ===================================================================== -->
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 pb-8">
+        <div class="flex flex-col items-center">
+            <div class="ad-slot w-full max-w-[970px] min-h-[72px] sm:h-[90px] rounded-xl bg-slate-900/75 border border-slate-800 flex flex-col sm:flex-row items-center justify-between px-5 py-3 gap-3 overflow-hidden">
+                <div class="ad-spec-overlay absolute inset-0 bg-amber-950/85 backdrop-blur-[2px] z-10 items-center justify-between px-5 font-mono text-xs text-amber-200">
+                    <span class="font-bold">AD SLOT #5 — BOTTOM SUPER LEADERBOARD</span>
+                    <span class="px-2 py-0.5 rounded bg-amber-500/20 border border-amber-400/50 text-amber-300">970×90 / 728×90 Banner</span>
+                </div>
+
+                <div class="flex items-center gap-3 text-center sm:text-left">
+                    <span class="px-1.5 py-0.5 text-[9px] font-mono uppercase rounded bg-slate-800 text-slate-400 border border-slate-700 shrink-0">Sponsor</span>
+                    <div>
+                        <p class="text-xs sm:text-sm font-bold text-slate-100">Reach 120,000+ Electrical Engineering Students &amp; Firmware Developers</p>
+                        <p class="text-[11px] text-slate-400">Reserve direct sponsorships on SiliconBench for dev boards, EDA tools, and semiconductor kits.</p>
+                    </div>
+                </div>
+                <button type="button" data-toast="Media Kit & Ad Slot inquiry modal placeholder." class="shrink-0 px-3.5 py-2 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/40 text-xs font-semibold transition">
+                    Sponsor SiliconBench
+                </button>
+            </div>
+            <span class="mt-1 text-[10px] font-mono text-slate-600">Advertisement · 970×90 / 728×90 Bottom Banner</span>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- 7. COMPREHENSIVE PORTAL FOOTER                                        -->
+    <!-- ===================================================================== -->
+    <footer id="sponsor-footer" class="border-t border-slate-800/90 bg-[#080d1a]">
+        <div class="max-w-[1440px] mx-auto px-4 sm:px-6 py-10">
+            <div class="grid grid-cols-2 md:grid-cols-5 gap-8 pb-8 border-b border-slate-800/80">
+                <div class="col-span-2 space-y-3">
+                    <div class="flex items-center gap-2">
+                        <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-sky-500 to-indigo-600 flex items-center justify-center">
+                            <i data-lucide="cpu" class="w-4 h-4 text-white"></i>
+                        </div>
+                        <span class="text-base font-extrabold text-slate-100">SiliconBench</span>
+                    </div>
+                    <p class="text-xs text-slate-400 max-w-sm leading-relaxed">
+                        An open browser-based hardware simulation portal for learning assembly, computer architecture, microcontrollers, and digital logic without toolchain friction.
+                    </p>
+                    <p class="text-[11px] font-mono text-slate-500">© 2026 SiliconBench Portal. Built for engineers &amp; educators.</p>
+                </div>
+
+                <div>
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-slate-200 mb-3">Simulators</h4>
+                    <ul class="space-y-2 text-xs text-slate-400">
+                        <li><a href="#catalog" class="hover:text-sky-400 transition">8-Bit Microcontrollers</a></li>
+                        <li><a href="#catalog" class="hover:text-sky-400 transition">RISC-V &amp; ARM CPUs</a></li>
+                        <li><a href="#catalog" class="hover:text-sky-400 transition">Digital Logic &amp; FPGA</a></li>
+                        <li><a href="#catalog" class="hover:text-sky-400 transition">Retro 8/16-Bit Systems</a></li>
+                    </ul>
+                </div>
+
+                <div>
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-slate-200 mb-3">Resources</h4>
+                    <ul class="space-y-2 text-xs text-slate-400">
+                        <li><a href="#isa-widget" class="hover:text-sky-400 transition">ISA Documentation</a></li>
+                        <li><button type="button" data-toast="Embeddable iframe API docs coming soon." class="hover:text-sky-400 transition">API &amp; Classroom Embed</button></li>
+                        <li><button type="button" data-toast="Submit a new chip architecture via GitHub PR." class="hover:text-sky-400 transition">Submit a Chip</button></li>
+                        <li><a href="#tracks" class="hover:text-sky-400 transition">Engineering Tracks</a></li>
+                    </ul>
+                </div>
+
+                <div>
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-slate-200 mb-3">Portal &amp; Legal</h4>
+                    <ul class="space-y-2 text-xs text-slate-400">
+                        <li><button type="button" data-toast="Use the 'Ad Specs' switch in the top bar to inspect all IAB ad slots." class="hover:text-amber-300 transition">Sponsor / Advertise</button></li>
+                        <li><button type="button" data-toast="Privacy Policy: All simulation runs 100% locally in your browser." class="hover:text-sky-400 transition">Privacy Policy</button></li>
+                        <li><button type="button" data-toast="Terms of Service — MIT / Educational Portal License." class="hover:text-sky-400 transition">Terms of Service</button></li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="pt-5 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] font-mono text-slate-500">
+                <span>All emulators run client-side · Zero telemetry</span>
+                <span>IAB Standard Ad Slots Ready: 728×90 · 300×250 · 300×600 · Native · 970×90</span>
+            </div>
+        </div>
+    </footer>
+
+    <!-- ===================================================================== -->
+    <!-- 8. SIMULATOR LAUNCH / PREVIEW MODAL                                   -->
+    <!-- ===================================================================== -->
+    <div id="preview-modal-backdrop" class="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm hidden items-center justify-center p-4">
+        <div id="preview-modal-card" class="w-full max-w-xl rounded-2xl bg-[#0f172a] border border-slate-700/90 shadow-2xl overflow-hidden">
+            <!-- Modal Header -->
+            <div class="px-5 py-4 bg-slate-900/90 border-b border-slate-800 flex items-start justify-between gap-3">
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span id="modal-status-badge" class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold">LIVE</span>
+                        <span id="modal-vendor" class="text-xs font-mono text-slate-400">Intel</span>
+                    </div>
+                    <h3 id="modal-title" class="text-lg font-extrabold text-slate-100 mt-1">Chip Name</h3>
+                </div>
+                <button id="btn-close-modal" type="button" class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 transition" aria-label="Close modal">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <!-- Modal Body -->
+            <div class="p-5 space-y-4">
+                <p id="modal-desc" class="text-xs sm:text-sm text-slate-300 leading-relaxed"></p>
+
+                <!-- Specs Pills -->
+                <div id="modal-specs" class="flex flex-wrap gap-1.5 font-mono text-[11px]"></div>
+
+                <!-- Supported Features -->
+                <div class="rounded-xl bg-slate-950/80 border border-slate-800 p-3">
+                    <div class="text-[10px] font-mono uppercase tracking-wider text-slate-400 mb-2">Interactive Inspector Features</div>
+                    <div id="modal-features" class="grid grid-cols-2 gap-1.5 text-xs text-slate-300"></div>
+                </div>
+
+                <!-- Sample Assembly / HDL Snippet -->
+                <div>
+                    <div class="flex items-center justify-between text-[10px] font-mono uppercase tracking-wider text-slate-400 mb-1.5">
+                        <span>Sample Program Preview</span>
+                        <span id="modal-lang" class="text-sky-400">ASM</span>
+                    </div>
+                    <pre id="modal-code" class="rounded-xl bg-[#0b1120] border border-slate-800 p-3 font-mono text-xs text-sky-300 overflow-x-auto leading-relaxed"></pre>
+                </div>
+            </div>
+
+            <!-- Modal Footer -->
+            <div class="px-5 py-3.5 bg-slate-900/90 border-t border-slate-800 flex items-center justify-between gap-3">
+                <button id="btn-modal-fav" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 border border-slate-700 transition">
+                    <i data-lucide="star" class="w-3.5 h-3.5 text-amber-400"></i>
+                    <span id="modal-fav-label">Bookmark</span>
+                </button>
+                <div class="flex items-center gap-2">
+                    <button id="btn-modal-cancel" type="button" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300 transition">Close</button>
+                    <a id="btn-modal-launch" href="index.html" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold shadow-lg shadow-sky-500/20 transition">
+                        <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+                        <span id="modal-launch-label">Launch Simulator</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-xs font-medium text-slate-100 shadow-2xl opacity-0 pointer-events-none transition-opacity duration-200 max-w-sm"></div>
+
+    <!-- ===================================================================== -->
+    <!-- APPLICATION SCRIPT                                                    -->
+    <!-- ===================================================================== -->
+    <script>
+    (function () {
+        'use strict';
+
+        // --------------------------------------------------------------------
+        // 1. SIMULATOR CATALOG DATA (16 ARCHITECTURES)
+        // --------------------------------------------------------------------
+        const SIMULATORS = [
+            {
+                id: '8051',
+                name: 'Intel 8051 / MCS-51',
+                vendor: 'Intel',
+                category: '8-Bit MCUs',
+                status: 'Live',
+                bits: 8,
+                popularity: 100,
+                launchUrl: 'index.html',
+                tags: ['8-bit', 'Harvard', 'CISC', 'assembly', 'SFR', 'ports'],
+                desc: 'Step through MCS-51 assembly with real-time linting, clickable PSW flags, 4 register banks, P0–P3 LEDs, and visual RAM editing.',
+                features: ['Real-time ASM linter', 'Clickable PSW flags', '128B RAM visual editor', 'P0–P3 interactive LEDs'],
+                lang: '8051 ASM',
+                sample: 'ORG 0000H\nMOV A, #01H\nLOOP: RL A\n      MOV P1, A\n      SJMP LOOP\nEND'
+            },
+            {
+                id: '8086',
+                name: 'Intel 8086 / x86-16',
+                vendor: 'Intel',
+                category: '16/32-Bit CPUs',
+                status: 'Live',
+                bits: 16,
+                popularity: 92,
+                launchUrl: '#launch-8086',
+                tags: ['16-bit', 'x86', 'CISC', 'segmented', 'assembly', 'stack'],
+                desc: 'Explore segmented 1MB memory, AX–DX / SI / DI registers, FLAGS, INT 21H DOS interrupts, and live stack frames.',
+                features: ['AX/BX/CX/DX split view', 'CS:IP & SS:SP segments', 'INT 21H console output', 'Live 1MB hex dump'],
+                lang: 'x86-16 ASM',
+                sample: 'MOV AX, 1234H\nMOV BX, 0006H\nADD AX, BX\nPUSH AX\nINT 20H'
+            },
+            {
+                id: 'riscv',
+                name: 'RISC-V RV32I',
+                vendor: 'RISC-V Intl',
+                category: '16/32-Bit CPUs',
+                status: 'Live',
+                bits: 32,
+                popularity: 96,
+                launchUrl: '#launch-riscv',
+                tags: ['32-bit RISC', 'open-source', 'pipeline', 'assembly', 'stack'],
+                desc: 'Clean 32-bit load-store ISA simulator with x0–x31 ABI register names, 5-stage pipeline visualizer, and ECALL console.',
+                features: ['5-stage pipeline view', 'x0–x31 ABI aliases', 'Hazard forwarding view', '32-bit hex/signed RAM'],
+                lang: 'RISC-V ASM',
+                sample: 'addi x1, x0, 10\naddi x2, x0, 20\nadd  x3, x1, x2\necall'
+            },
+            {
+                id: 'arm_m0',
+                name: 'ARM Cortex-M0+',
+                vendor: 'ARM',
+                category: '16/32-Bit CPUs',
+                status: 'Beta',
+                bits: 32,
+                popularity: 91,
+                launchUrl: '#launch-arm',
+                tags: ['32-bit RISC', 'Thumb', 'embedded', 'NVIC', 'assembly'],
+                desc: 'Thumb-2 16/32-bit microcontroller simulator featuring R0–R12, SP/LR/PC, APSR condition flags, and SysTick timer.',
+                features: ['Thumb-2 decoder', 'APSR N/Z/C/V flags', 'SysTick & GPIO mock', 'Link Register (LR) trace'],
+                lang: 'ARM Thumb',
+                sample: 'MOVS R0, #5\nMOVS R1, #7\nADDS R2, R0, R1\nBX   LR'
+            },
+            {
+                id: 'avr',
+                name: 'AVR ATmega328P / Arduino',
+                vendor: 'Microchip / Atmel',
+                category: '8-Bit MCUs',
+                status: 'Live',
+                bits: 8,
+                popularity: 95,
+                launchUrl: '#launch-avr',
+                tags: ['8-bit', 'RISC', 'Harvard', 'arduino', 'PWM', 'assembly'],
+                desc: 'Simulate the classic Arduino Uno MCU with 32 working registers (R0–R31), SREG flags, PORTB/D pins, and Timer0.',
+                features: ['R0–R31 + X/Y/Z pointers', 'SREG status flags', 'Arduino pinout LEDs', '2KB SRAM inspector'],
+                lang: 'AVR ASM',
+                sample: 'LDI R16, 0x20\nOUT DDRB, R16\nOUT PORTB, R16\nRJMP PC'
+            },
+            {
+                id: 'pic16',
+                name: 'Microchip PIC16F84A',
+                vendor: 'Microchip',
+                category: '8-Bit MCUs',
+                status: 'Beta',
+                bits: 8,
+                popularity: 79,
+                launchUrl: '#launch-pic16',
+                tags: ['8-bit', 'Harvard', 'WREG', 'banked', 'assembly'],
+                desc: 'Classic 35-instruction RISC microcontroller with W register, STATUS RP0 banking, TRISA/PORTB, and 8-level hardware stack.',
+                features: ['WREG & STATUS view', 'Bank 0 / Bank 1 map', '8-level hardware stack', 'EEPROM 64B editor'],
+                lang: 'PIC ASM',
+                sample: 'MOVLW 0x0F\nMOVWF PORTB\nINCF  PORTB, F\nGOTO  $-1'
+            },
+            {
+                id: 'z80',
+                name: 'Zilog Z80',
+                vendor: 'Zilog',
+                category: 'Retro & Classic',
+                status: 'Live',
+                bits: 8,
+                popularity: 88,
+                launchUrl: '#launch-z80',
+                tags: ['8-bit', 'retro', 'shadow-regs', 'assembly', 'gameboy'],
+                desc: 'Inspect main & alternate register sets (AF/BC/DE/HL), IX/IY index pointers, block transfers (LDIR), and 64KB memory.',
+                features: ['Main & shadow registers', 'IX / IY index pointers', '64KB memory hex view', 'I/O port monitor'],
+                lang: 'Z80 ASM',
+                sample: 'LD A, 0x01\nLD B, 0x08\nLOOP: RLCA\n      DJNZ LOOP\nHALT'
+            },
+            {
+                id: '6502',
+                name: 'MOS 6502',
+                vendor: 'MOS Technology',
+                category: 'Retro & Classic',
+                status: 'Live',
+                bits: 8,
+                popularity: 93,
+                launchUrl: '#launch-6502',
+                tags: ['8-bit', 'retro', 'zero-page', 'NES', 'assembly'],
+                desc: 'Iconic 8-bit CPU with A/X/Y registers, Zero-Page inspector, NV-BDIZC flags, and a built-in 32×32 pixel memory-mapped screen.',
+                features: ['Zero-Page ($00–$FF) view', '32×32 pixel framebuffer', 'Page $01 stack trace', 'Cycle-accurate stepping'],
+                lang: '6502 ASM',
+                sample: 'LDA #$01\nSTA $0200\nINX\nBNE $0600\nBRK'
+            },
+            {
+                id: 'mips32',
+                name: 'MIPS32 R2000',
+                vendor: 'MIPS',
+                category: '16/32-Bit CPUs',
+                status: 'Beta',
+                bits: 32,
+                popularity: 84,
+                launchUrl: '#launch-mips',
+                tags: ['32-bit RISC', 'pipeline', 'university', 'assembly'],
+                desc: 'Textbook MIPS32 simulator with $t0–$t9, $s0–$s7, HI/LO multiply registers, branch delay slot toggle, and syscall I/O.',
+                features: ['32 GPRs + HI/LO regs', 'Pipeline stage diagram', 'Syscall console I/O', 'Data/Text segment split'],
+                lang: 'MIPS ASM',
+                sample: 'li   $t0, 42\nli   $t1, 8\nadd  $t2, $t0, $t1\nsyscall'
+            },
+            {
+                id: 'm68k',
+                name: 'Motorola 68000',
+                vendor: 'Motorola',
+                category: 'Retro & Classic',
+                status: 'Coming Soon',
+                bits: 32,
+                popularity: 77,
+                launchUrl: '#launch-68k',
+                tags: ['16/32-bit', 'CISC', 'retro', 'amiga', 'assembly'],
+                desc: 'Orthogonal 32-bit data (D0–D7) and address (A0–A7) registers with Supervisor/User stack pointers and rich addressing modes.',
+                features: ['D0–D7 & A0–A7 registers', 'USP / SSP dual stacks', 'CCR & SR flag editor', 'Big-endian memory view'],
+                lang: '68000 ASM',
+                sample: 'MOVE.L #$0010, D0\nADD.L  #$0020, D0\nTRAP   #0'
+            },
+            {
+                id: 'logic_gates',
+                name: 'Digital Logic Gate Sandbox',
+                vendor: 'SiliconBench',
+                category: 'Digital Logic & FPGA',
+                status: 'Live',
+                bits: 1,
+                popularity: 94,
+                launchUrl: '#launch-logic',
+                tags: ['gates', 'boolean', 'flip-flop', 'ALU', 'combinational'],
+                desc: 'Wire AND, OR, XOR, NAND, MUX, and D-Flip-Flops on an interactive canvas with live truth tables and clock pulses.',
+                features: ['Drag-and-drop gates', 'Live truth table gen', 'Clock & D-FF support', 'Propagation visualizer'],
+                lang: 'Boolean',
+                sample: 'SUM   = A XOR B XOR Cin\nCout  = (A AND B) OR (Cin AND (A XOR B))'
+            },
+            {
+                id: 'verilog_lab',
+                name: 'Verilog / FPGA Mini-Lab',
+                vendor: 'SiliconBench',
+                category: 'Digital Logic & FPGA',
+                status: 'Beta',
+                bits: 16,
+                popularity: 89,
+                launchUrl: '#launch-verilog',
+                tags: ['HDL', 'verilog', 'FPGA', 'waveforms', 'RTL'],
+                desc: 'Write synthesizable Verilog modules, run testbenches in-browser, and inspect interactive multi-signal timing waveforms.',
+                features: ['Browser Verilog linter', 'VCD waveform viewer', '7-seg & LED board mock', 'Clocked always blocks'],
+                lang: 'Verilog',
+                sample: 'always @(posedge clk) begin\n  if (rst) cnt <= 4\'b0000;\n  else     cnt <= cnt + 1\'b1;\nend'
+            },
+            {
+                id: 'timer_555',
+                name: '555 Timer & Analog Lab',
+                vendor: 'Signetics / TI',
+                category: 'DSP & Peripherals',
+                status: 'Beta',
+                bits: 1,
+                popularity: 82,
+                launchUrl: '#launch-555',
+                tags: ['analog', 'oscillator', 'PWM', 'waveforms', 'RC'],
+                desc: 'Configure Astable and Monostable 555 circuits with interactive R1/R2/C sliders and a live dual-channel oscilloscope.',
+                features: ['Astable & Monostable', 'Live RC charge curve', 'Duty cycle & Hz readout', 'Oscilloscope trigger'],
+                lang: 'Formula',
+                sample: 'f = 1.44 / ((R1 + 2*R2) * C)\nDuty = (R1 + R2) / (R1 + 2*R2)'
+            },
+            {
+                id: 'lcd_bus',
+                name: 'LCD 16×2 & 7-Segment Bus Lab',
+                vendor: 'Hitachi HD44780',
+                category: 'DSP & Peripherals',
+                status: 'Live',
+                bits: 8,
+                popularity: 85,
+                launchUrl: '#launch-lcd',
+                tags: ['peripherals', 'LCD', 'HD44780', '7-segment', 'bus'],
+                desc: 'Drive an HD44780 16×2 character LCD and multiplexed 7-segment displays by toggling RS, E, and D0–D7 bus lines.',
+                features: ['4-bit & 8-bit bus modes', 'DDRAM / CGRAM viewer', 'Multiplexed 7-seg bank', 'Step-by-step init log'],
+                lang: 'Bus Seq',
+                sample: 'CMD 0x38 ; 8-bit, 2-line\nCMD 0x0C ; Display ON\nDAT \'H\'  ; Write char'
+            },
+            {
+                id: 'protocol_bus',
+                name: 'UART / SPI / I2C Protocol Analyzer',
+                vendor: 'SiliconBench',
+                category: 'DSP & Peripherals',
+                status: 'Coming Soon',
+                bits: 8,
+                popularity: 86,
+                launchUrl: '#launch-bus',
+                tags: ['UART', 'SPI', 'I2C', 'serial', 'waveforms', 'peripherals'],
+                desc: 'Generate and decode serial frames with configurable baud rates, CPOL/CPHA modes, I2C ACK/NACK bits, and bus timing.',
+                features: ['UART framing & parity', 'SPI Mode 0–3 waveforms', 'I2C START/ACK/STOP', 'Packet hex decoder'],
+                lang: 'I2C Frame',
+                sample: '[START] [0x3C+W] [ACK] [0x00] [ACK] [0xAF] [STOP]'
+            },
+            {
+                id: 'lc3',
+                name: 'LC-3 Educational CPU',
+                vendor: 'Patt & Patel',
+                category: '16/32-Bit CPUs',
+                status: 'Live',
+                bits: 16,
+                popularity: 87,
+                launchUrl: '#launch-lc3',
+                tags: ['16-bit', 'university', 'assembly', 'N/Z/P', 'stack'],
+                desc: 'Classic university computer systems architecture with R0–R7, N/Z/P condition codes, TRAP routines, and keyboard/display MMIO.',
+                features: ['R0–R7 + PC/IR/PSR', 'TRAP x20–x25 console', 'x3000 memory inspector', '16-bit binary decoder'],
+                lang: 'LC-3 ASM',
+                sample: '.ORIG x3000\nAND R1, R1, #0\nADD R1, R1, #5\nHALT\n.END'
+            }
+        ];
+
+        const CATEGORIES = ['All', '8-Bit MCUs', '16/32-Bit CPUs', 'Digital Logic & FPGA', 'Retro & Classic', 'DSP & Peripherals'];
+
+        const TRACKS = {
+            embedded: { name: 'Embedded Systems 101 (8051 → AVR → ARM)', ids: ['8051', 'avr', 'arm_m0'] },
+            arch:     { name: 'Computer Architecture (Logic Gates → LC-3 → RISC-V)', ids: ['logic_gates', 'lc3', 'riscv'] },
+            retro:    { name: 'Retro Computing (6502 → Z80 → 68000)', ids: ['6502', 'z80', 'm68k'] }
+        };
+
+        // --------------------------------------------------------------------
+        // 2. APPLICATION STATE & FAVORITES PERSISTENCE
+        // --------------------------------------------------------------------
+        const FAV_KEY = 'siliconbench_favorites_v1';
+        let favorites = new Set();
+        try {
+            const saved = JSON.parse(localStorage.getItem(FAV_KEY) || '[]');
+            if (Array.isArray(saved)) favorites = new Set(saved);
+        } catch (e) {}
+
+        const state = {
+            category: 'All',
+            search: '',
+            sort: 'popular',
+            onlyFavorites: false,
+            activeTrack: null,
+            modalChipId: null
+        };
+
+        function saveFavorites() {
+            try {
+                localStorage.setItem(FAV_KEY, JSON.stringify(Array.from(favorites)));
+            } catch (e) {}
+            updateFavCounter();
+        }
+
+        function updateFavCounter() {
+            document.getElementById('fav-count-badge').textContent = String(favorites.size);
+            const btn = document.getElementById('btn-favorites-filter');
+            if (state.onlyFavorites) {
+                btn.classList.add('border-amber-500/60', 'bg-amber-500/15', 'text-amber-200');
+            } else {
+                btn.classList.remove('border-amber-500/60', 'bg-amber-500/15', 'text-amber-200');
+            }
+        }
+
+        // --------------------------------------------------------------------
+        // 3. FILTERING, SORTING & RENDERING
+        // --------------------------------------------------------------------
+        function statusRank(s) {
+            if (s === 'Live') return 0;
+            if (s === 'Beta') return 1;
+            return 2;
+        }
+
+        function statusBadgeClasses(s) {
+            if (s === 'Live') return 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35';
+            if (s === 'Beta') return 'bg-sky-500/15 text-sky-300 border-sky-500/35';
+            return 'bg-slate-800 text-slate-400 border-slate-700';
+        }
+
+        function getFilteredSimulators() {
+            const q = state.search.trim().toLowerCase();
+            let list = SIMULATORS.filter(function (sim) {
+                if (state.activeTrack && TRACKS[state.activeTrack]) {
+                    if (TRACKS[state.activeTrack].ids.indexOf(sim.id) === -1) return false;
+                }
+                if (state.onlyFavorites && !favorites.has(sim.id)) return false;
+                if (state.category !== 'All' && sim.category !== state.category) return false;
+                if (q) {
+                    const haystack = (sim.name + ' ' + sim.vendor + ' ' + sim.category + ' ' + sim.desc + ' ' + sim.tags.join(' ')).toLowerCase();
+                    if (haystack.indexOf(q) === -1) return false;
+                }
+                return true;
+            });
+
+            list.sort(function (a, b) {
+                if (state.sort === 'name') return a.name.localeCompare(b.name);
+                if (state.sort === 'bits') return (b.bits - a.bits) || (b.popularity - a.popularity);
+                if (state.sort === 'status') return (statusRank(a.status) - statusRank(b.status)) || (b.popularity - a.popularity);
+                return b.popularity - a.popularity;
+            });
+
+            return list;
+        }
+
+        function renderCategoryPills() {
+            const wrap = document.getElementById('category-pills');
+            wrap.innerHTML = '';
+            CATEGORIES.forEach(function (cat) {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                const active = state.category === cat;
+                btn.className = 'px-2.5 py-1 rounded-lg text-xs font-medium transition border ' +
+                    (active
+                        ? 'bg-sky-600 text-white border-sky-500 shadow-sm shadow-sky-500/20'
+                        : 'bg-slate-950/80 text-slate-400 border-slate-800 hover:text-slate-200 hover:border-slate-700');
+                btn.textContent = cat;
+                btn.addEventListener('click', function () {
+                    state.category = cat;
+                    renderCategoryPills();
+                    renderCatalog();
+                });
+                wrap.appendChild(btn);
+            });
+        }
+
+        function createNativeAdCard() {
+            const card = document.createElement('div');
+            card.className = 'ad-slot rounded-2xl bg-gradient-to-br from-slate-900 via-[#0f172a] to-amber-950/20 border border-amber-500/30 p-4 flex flex-col justify-between overflow-hidden';
+            card.innerHTML =
+                '<div class="ad-spec-overlay absolute inset-0 bg-amber-950/90 backdrop-blur-[2px] z-10 flex-col items-center justify-center p-4 text-center font-mono text-xs text-amber-200 gap-1.5">' +
+                    '<span class="font-bold">AD SLOT #3 — IN-FEED NATIVE</span>' +
+                    '<span class="px-2 py-0.5 rounded bg-amber-500/20 border border-amber-400/50 text-amber-300">Fluid Card · Native Sponsored</span>' +
+                    '<span class="text-[10px] text-amber-200/80">Blends naturally inside catalog grid</span>' +
+                '</div>' +
+                '<div>' +
+                    '<div class="flex items-center justify-between gap-2 mb-2.5">' +
+                        '<span class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-amber-500/15 text-amber-300 border border-amber-500/35">Sponsored</span>' +
+                        '<span class="text-[10px] font-mono text-slate-500">Dev Kits</span>' +
+                    '</div>' +
+                    '<h3 class="text-sm font-bold text-slate-100">RISC-V &amp; FPGA Starter Bundle</h3>' +
+                    '<p class="text-xs text-slate-400 mt-1.5 leading-relaxed">Go from browser simulation to real silicon. Includes USB-JTAG debugger, 16×2 LCD, breadboard, and 12 guided labs.</p>' +
+                    '<div class="flex flex-wrap gap-1 mt-3 font-mono text-[10px]">' +
+                        '<span class="px-1.5 py-0.5 rounded bg-slate-950 border border-slate-800 text-amber-300">Hardware Kit</span>' +
+                        '<span class="px-1.5 py-0.5 rounded bg-slate-950 border border-slate-800 text-slate-400">Free Shipping</span>' +
+                    '</div>' +
+                '</div>' +
+                '<div class="mt-4 pt-3 border-t border-slate-800/80 flex items-center justify-between">' +
+                    '<span class="text-[11px] font-mono text-slate-400">SiliconKit.io</span>' +
+                    '<button type="button" data-toast="In-Feed Native Sponsored Card placeholder." class="px-3 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 text-xs font-semibold transition">View Kit →</button>' +
+                '</div>';
+            return card;
+        }
+
+        function renderCatalog() {
+            const grid = document.getElementById('simulator-grid');
+            const empty = document.getElementById('catalog-empty');
+            const countEl = document.getElementById('catalog-count');
+            const clearBtn = document.getElementById('btn-clear-search');
+            const trackBanner = document.getElementById('active-track-banner');
+
+            clearBtn.classList.toggle('hidden', !state.search.trim());
+
+            if (state.activeTrack && TRACKS[state.activeTrack]) {
+                trackBanner.classList.remove('hidden');
+                trackBanner.classList.add('flex');
+                document.getElementById('active-track-name').textContent = TRACKS[state.activeTrack].name;
+            } else {
+                trackBanner.classList.add('hidden');
+                trackBanner.classList.remove('flex');
+            }
+
+            const items = getFilteredSimulators();
+            countEl.textContent = 'Showing ' + items.length + ' simulator' + (items.length === 1 ? '' : 's');
+            grid.innerHTML = '';
+
+            if (items.length === 0) {
+                empty.classList.remove('hidden');
+                return;
+            }
+            empty.classList.add('hidden');
+
+            items.forEach(function (sim, idx) {
+                // Insert Native Sponsored Card seamlessly after the 5th item when catalog has >= 5 items
+                if (idx === 5) {
+                    grid.appendChild(createNativeAdCard());
+                }
+
+                const isFav = favorites.has(sim.id);
+                const card = document.createElement('article');
+                card.className = 'group rounded-2xl bg-slate-900/80 hover:bg-slate-900 border border-slate-800 hover:border-sky-500/45 p-4 flex flex-col justify-between transition shadow-sm hover:shadow-lg hover:shadow-sky-950/30';
+
+                const topDiv = document.createElement('div');
+                topDiv.innerHTML =
+                    '<div class="flex items-start justify-between gap-2 mb-2.5">' +
+                        '<div class="flex items-center gap-2 flex-wrap">' +
+                            '<span class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold border ' + statusBadgeClasses(sim.status) + '">' + sim.status + '</span>' +
+                            '<span class="text-[11px] font-mono text-slate-500">' + sim.vendor + '</span>' +
+                        '</div>' +
+                        '<button type="button" class="btn-fav p-1.5 rounded-lg bg-slate-950/80 hover:bg-slate-800 border border-slate-800 transition" aria-label="Bookmark ' + sim.name + '">' +
+                            '<i data-lucide="star" class="w-3.5 h-3.5 ' + (isFav ? 'text-amber-400 fill-amber-400' : 'text-slate-500 hover:text-amber-300') + '"></i>' +
+                        '</button>' +
+                    '</div>' +
+                    '<h3 class="text-sm font-bold text-slate-100 group-hover:text-sky-300 transition">' + sim.name + '</h3>' +
+                    '<p class="text-xs text-slate-400 mt-1.5 leading-relaxed">' + sim.desc + '</p>';
+
+                const tagsWrap = document.createElement('div');
+                tagsWrap.className = 'flex flex-wrap gap-1 mt-3 font-mono text-[10px]';
+                sim.tags.slice(0, 4).forEach(function (t) {
+                    const sp = document.createElement('span');
+                    sp.className = 'px-1.5 py-0.5 rounded bg-slate-950 border border-slate-800 text-slate-300';
+                    sp.textContent = t;
+                    tagsWrap.appendChild(sp);
+                });
+                topDiv.appendChild(tagsWrap);
+
+                const footDiv = document.createElement('div');
+                footDiv.className = 'mt-4 pt-3 border-t border-slate-800/80 flex items-center justify-between gap-2';
+                footDiv.innerHTML =
+                    '<span class="text-[11px] font-mono text-slate-500">' + sim.category + '</span>' +
+                    '<button type="button" class="btn-open-sim inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition ' +
+                        (sim.status === 'Coming Soon'
+                            ? 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                            : 'bg-sky-600/20 hover:bg-sky-600 text-sky-300 hover:text-white border border-sky-500/35') +
+                    '"><span>Open Simulator</span><i data-lucide="arrow-right" class="w-3.5 h-3.5"></i></button>';
+
+                card.appendChild(topDiv);
+                card.appendChild(footDiv);
+
+                // Favorite button click
+                card.querySelector('.btn-fav').addEventListener('click', function (e) {
+                    e.stopPropagation();
+                    toggleFavorite(sim.id);
+                });
+
+                // Open simulator modal click
+                card.querySelector('.btn-open-sim').addEventListener('click', function () {
+                    openPreviewModal(sim.id);
+                });
+
+                grid.appendChild(card);
+            });
+
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function toggleFavorite(id) {
+            if (favorites.has(id)) {
+                favorites.delete(id);
+                showToast('Removed from Favorites.');
+            } else {
+                favorites.add(id);
+                showToast('Saved to Favorites.');
+            }
+            saveFavorites();
+            renderCatalog();
+            if (state.modalChipId === id) syncModalFavButton(id);
+        }
+
+        // --------------------------------------------------------------------
+        // 4. PREVIEW / LAUNCH MODAL
+        // --------------------------------------------------------------------
+        function openPreviewModal(chipId) {
+            const sim = SIMULATORS.find(function (s) { return s.id === chipId; });
+            if (!sim) return;
+            state.modalChipId = chipId;
+
+            const badge = document.getElementById('modal-status-badge');
+            badge.textContent = sim.status.toUpperCase();
+            badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-mono font-bold border ' + statusBadgeClasses(sim.status);
+
+            document.getElementById('modal-vendor').textContent = sim.vendor + ' · ' + sim.category;
+            document.getElementById('modal-title').textContent = sim.name;
+            document.getElementById('modal-desc').textContent = sim.desc;
+
+            const specs = document.getElementById('modal-specs');
+            specs.innerHTML = '';
+            sim.tags.forEach(function (t) {
+                const sp = document.createElement('span');
+                sp.className = 'px-2 py-0.5 rounded-md bg-slate-950 border border-slate-800 text-sky-300';
+                sp.textContent = t;
+                specs.appendChild(sp);
+            });
+
+            const feats = document.getElementById('modal-features');
+            feats.innerHTML = '';
+            sim.features.forEach(function (f) {
+                const div = document.createElement('div');
+                div.className = 'flex items-center gap-1.5';
+                div.innerHTML = '<span class="text-emerald-400 font-bold">✓</span><span>' + f + '</span>';
+                feats.appendChild(div);
+            });
+
+            document.getElementById('modal-lang').textContent = sim.lang;
+            document.getElementById('modal-code').textContent = sim.sample;
+
+            const launchBtn = document.getElementById('btn-modal-launch');
+            const launchLbl = document.getElementById('modal-launch-label');
+            launchBtn.href = sim.launchUrl;
+            if (sim.status === 'Coming Soon') {
+                launchLbl.textContent = 'Notify Me When Live';
+            } else if (sim.id === '8051') {
+                launchLbl.textContent = 'Launch 8051 Studio';
+            } else {
+                launchLbl.textContent = 'Launch Simulator';
+            }
+
+            syncModalFavButton(chipId);
+
+            const backdrop = document.getElementById('preview-modal-backdrop');
+            backdrop.classList.remove('hidden');
+            backdrop.classList.add('flex');
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function syncModalFavButton(chipId) {
+            const isFav = favorites.has(chipId);
+            document.getElementById('modal-fav-label').textContent = isFav ? 'Bookmarked' : 'Bookmark';
+        }
+
+        function closePreviewModal() {
+            state.modalChipId = null;
+            const backdrop = document.getElementById('preview-modal-backdrop');
+            backdrop.classList.add('hidden');
+            backdrop.classList.remove('flex');
+        }
+
+        // --------------------------------------------------------------------
+        // 5. TOAST HELPER
+        // --------------------------------------------------------------------
+        let toastTimer = null;
+        function showToast(msg) {
+            const el = document.getElementById('toast');
+            el.textContent = msg;
+            el.classList.remove('opacity-0');
+            el.classList.add('opacity-100');
+            if (toastTimer) clearTimeout(toastTimer);
+            toastTimer = setTimeout(function () {
+                el.classList.remove('opacity-100');
+                el.classList.add('opacity-0');
+            }, 2500);
+        }
+
+        // --------------------------------------------------------------------
+        // 6. EVENT WIRING & INITIALIZATION
+        // --------------------------------------------------------------------
+        document.addEventListener('DOMContentLoaded', function () {
+            if (window.lucide) lucide.createIcons();
+
+            // Search input
+            const searchInput = document.getElementById('catalog-search');
+            searchInput.addEventListener('input', function (e) {
+                state.search = e.target.value;
+                renderCatalog();
+            });
+            document.getElementById('btn-clear-search').addEventListener('click', function () {
+                state.search = '';
+                searchInput.value = '';
+                renderCatalog();
+                searchInput.focus();
+            });
+
+            // Quick Search button & '/' keyboard shortcut
+            document.getElementById('btn-quick-search').addEventListener('click', function () {
+                document.getElementById('catalog').scrollIntoView({ behavior: 'smooth' });
+                setTimeout(function () { searchInput.focus(); }, 250);
+            });
+            document.addEventListener('keydown', function (e) {
+                if (e.key === '/' && document.activeElement !== searchInput) {
+                    e.preventDefault();
+                    searchInput.focus();
+                } else if (e.key === 'Escape') {
+                    closePreviewModal();
+                }
+            });
+
+            // Sort dropdown
+            document.getElementById('catalog-sort').addEventListener('change', function (e) {
+                state.sort = e.target.value;
+                renderCatalog();
+            });
+
+            // Favorites filter button
+            document.getElementById('btn-favorites-filter').addEventListener('click', function () {
+                state.onlyFavorites = !state.onlyFavorites;
+                updateFavCounter();
+                renderCatalog();
+            });
+
+            // Reset filters button
+            document.getElementById('btn-reset-filters').addEventListener('click', function () {
+                state.category = 'All';
+                state.search = '';
+                state.onlyFavorites = false;
+                state.activeTrack = null;
+                searchInput.value = '';
+                updateFavCounter();
+                renderCategoryPills();
+                renderCatalog();
+            });
+
+            // Ad Specs Inspector Toggle
+            document.getElementById('toggle-ad-specs').addEventListener('change', function (e) {
+                document.body.classList.toggle('show-ad-specs', e.target.checked);
+                showToast(e.target.checked
+                    ? 'Ad Specs Mode ON — Highlighting all 5 IAB ad placement zones.'
+                    : 'Ad Specs Mode OFF.');
+            });
+
+            // Flagship Launch button
+            document.getElementById('btn-launch-flagship').addEventListener('click', function () {
+                openPreviewModal('8051');
+            });
+
+            // Engineering Track buttons
+            document.querySelectorAll('[data-track-id]').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    state.activeTrack = btn.getAttribute('data-track-id');
+                    state.category = 'All';
+                    state.onlyFavorites = false;
+                    updateFavCounter();
+                    renderCategoryPills();
+                    renderCatalog();
+                    document.getElementById('catalog').scrollIntoView({ behavior: 'smooth' });
+                });
+            });
+            document.getElementById('btn-clear-track').addEventListener('click', function () {
+                state.activeTrack = null;
+                renderCatalog();
+            });
+
+            // Quick ISA Cheat Sheet buttons
+            document.querySelectorAll('[data-cheat]').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    const key = btn.getAttribute('data-cheat');
+                    const map = { '8051': '8051', arm: 'arm_m0', riscv: 'riscv', x86: '8086', logic: 'logic_gates' };
+                    if (map[key]) openPreviewModal(map[key]);
+                });
+            });
+
+            // Modal controls
+            document.getElementById('btn-close-modal').addEventListener('click', closePreviewModal);
+            document.getElementById('btn-modal-cancel').addEventListener('click', closePreviewModal);
+            document.getElementById('preview-modal-backdrop').addEventListener('click', function (e) {
+                if (e.target.id === 'preview-modal-backdrop') closePreviewModal();
+            });
+            document.getElementById('btn-modal-fav').addEventListener('click', function () {
+                if (state.modalChipId) toggleFavorite(state.modalChipId);
+            });
+            document.getElementById('btn-modal-launch').addEventListener('click', function (e) {
+                const href = e.currentTarget.getAttribute('href');
+                if (href && href.startsWith('#')) {
+                    e.preventDefault();
+                    showToast('Demo launch link (' + href + ') — Connect to simulator route or standalone HTML.');
+                }
+            });
+
+            // Generic toast buttons (delegated so dynamic Native Ad card works too)
+            document.addEventListener('click', function (e) {
+                const tBtn = e.target.closest('[data-toast]');
+                if (tBtn) {
+                    showToast(tBtn.getAttribute('data-toast'));
+                }
+            });
+
+            // Initial render
+            updateFavCounter();
+            renderCategoryPills();
+            renderCatalog();
+        });
+    })();
+    </script>
+</body>
+</html>
