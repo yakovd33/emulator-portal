@@ -45,6 +45,24 @@ Your 8051 MCS-51 Assembly Simulator has been enhanced with **professional file m
    - Click "Save" to download your code
    - Or use keyboard: Ctrl+O and Ctrl+S
 
+### Editing RAM and SFR values
+
+Click a RAM byte or SFR card to edit it in hexadecimal or decimal. Valid
+values update immediately; the field is formatted when you leave it. Invalid
+values are reported and the last valid value is restored.
+
+Drag across RAM cells to select a rectangular area. Enter one hexadecimal
+byte to fill the selection, or enter one byte per cell separated by spaces or
+commas, in row order from top left to bottom right. Values can include an `H`
+suffix (for example, `10H 20H 30H 40H`). Select four cells for those four
+values. Apply writes the values; Cancel leaves RAM unchanged.
+
+### Automatic command comments
+
+Select assembly lines and use the floating **Comment** button (or Alt+C) to
+add short explanations that name the operands. Instructions and directives
+are supported; existing comments and unrecognized lines are left unchanged.
+
 ## 📚 Documentation
 
 Choose based on what you need:
@@ -82,17 +100,34 @@ Code loads and runs automatically
 **Keyboard:** Ctrl+O (Windows/Linux) or Cmd+O (Mac)
 
 ### Save File (💾)
-```
-Click "Save" button
-  ↓
-File downloads as "program.asm"
-  ↓
-Save to your computer
-  ↓
-Use with other tools or share
-```
+Click **Save** to save the active tab. In browsers supporting the File System
+Access API, files opened or saved through the UI can be saved back to the same
+location during the session, subject to browser permission. Use the arrow next
+to Save and choose **Save As** to select a different file. Save is disabled
+when the active tab is already saved; Save As remains available.
 
-**Keyboard:** Ctrl+S (Windows/Linux) or Cmd+S (Mac)
+Browsers without this API download a copy instead; they cannot save back to the
+original file or provide a Save As file picker.
+
+**Keyboard:** Ctrl+S / Cmd+S to save; Ctrl+Shift+S / Cmd+Shift+S to save as.
+
+Open tabs and their contents, including unsaved edits, are stored in the
+browser's local storage and restored next time. Supported browsers also retain
+file associations; they may ask for permission again when saving. Clearing
+site data or using a different browser or profile removes access to this
+session. The browser warns before leaving with unsaved edits. This local backup
+does not replace saving files to your computer.
+
+Assembly errors also appear beside their corresponding editor lines. The error
+console opens automatically when a new error or warning appears and lists
+details; it can still be collapsed or resized manually. Operand validation
+checks supported instruction forms; invalid symbols, jump ranges, ROM address
+overflow, and overlapping code addresses are also reported.
+The assembler accepts decimal, `H`-suffixed hexadecimal, `B`-suffixed binary,
+and `0x`-prefixed hexadecimal numbers. Non-comment lines after `END` are ignored
+and reported as warnings.
+Complemented bit operands (`/bit`) are supported only by `ANL C` and `ORL C`.
+Numeric SFR bit addresses must map to a bit-addressable SFR in the simulator.
 
 ## ✅ What You Get
 

@@ -54,6 +54,11 @@
             box-sizing: border-box;
         }
 
+        #editor-stage {
+            font-family: 'JetBrains Mono', 'Fira Code', ui-monospace, monospace;
+            font-size: 13px;
+        }
+
         #editor-line-bg {
             position: absolute;
             top: 0;
@@ -128,6 +133,7 @@
             100% { }
         }
         .mem-updated { animation: memFlash 0.7s ease-out; }
+        #ram-grid [data-ram-addr]:hover { border-color: #38bdf8 !important; }
 
         /* Circular '?' Architecture Help Button */
         .arch-help-btn {
@@ -244,7 +250,7 @@
     <!-- ===================================================================== -->
     <!-- 1. TOP TOOLBAR                                                        -->
     <!-- ===================================================================== -->
-    <header class="shrink-0 bg-slate-900/95 border-b border-slate-800 px-3 sm:px-4 py-2 flex flex-wrap items-center justify-between gap-2 z-30">
+    <header id="app-header" inert class="shrink-0 bg-slate-900/95 border-b border-slate-800 px-3 sm:px-4 py-2 flex flex-wrap items-center justify-between gap-2 z-30">
         <div class="flex items-center gap-3 flex-wrap">
             <!-- Brand -->
             <div class="flex items-center gap-2.5">
@@ -262,61 +268,57 @@
 
             <div class="h-6 w-px bg-slate-800 hidden md:block"></div>
 
-            <!-- Preset Dropdown -->
-            <div class="flex items-center gap-1.5">
-                <label for="preset-select" class="text-[11px] font-medium text-slate-400 hidden xl:inline">Preset:</label>
-                <select id="preset-select" class="bg-slate-800 hover:bg-slate-700/90 text-slate-100 text-xs rounded-lg px-2.5 py-1.5 border border-slate-700 focus:outline-none focus:border-sky-500 transition cursor-pointer max-w-[230px] sm:max-w-none">
-                    <option value="led_chaser">1) LED Chaser &amp; Shift (RL A, P1, DJNZ)</option>
-                    <option value="add16_carry">2) 16-Bit Addition &amp; Carry (ADD, ADDC, CY, DPTR)</option>
-                    <option value="bubble_sort">3) Bubble Sort in RAM (@R0, CJNE, XCH, DJNZ)</option>
-                    <option value="factorial_stack">4) Factorial via Stack &amp; Subroutine (LCALL, PUSH, POP, MUL)</option>
-                    <option value="bit_flags">5) Bit-Addressable Flags &amp; Ports (SETB, CLR, CPL, JB, JNB)</option>
-                </select>
+            <!-- Execution Controls -->
+            <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+                <button id="btn-step-back" type="button" class="flex items-center justify-center w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed" title="Step Backward (up to 1000 instructions)" aria-label="Step Backward" disabled>
+                    <i data-lucide="step-back" class="w-3.5 h-3.5"></i>
+                </button>
+
+                <button id="btn-step" type="button" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-600 hover:bg-sky-500 text-white shadow-sm shadow-sky-500/25 transition active:scale-95" title="Step One Instruction (F10)">
+                    <i data-lucide="step-forward" class="w-3.5 h-3.5"></i>
+                    <span>Step</span>
+                    <kbd class="hidden md:inline-block text-[10px] font-mono bg-sky-700/80 px-1 rounded">F10</kbd>
+                </button>
+
+                <button id="btn-run" type="button" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm shadow-emerald-500/25 transition active:scale-95" title="Run or Pause">
+                    <i id="icon-run-play" data-lucide="play" class="w-3.5 h-3.5"></i>
+                    <i id="icon-run-pause" data-lucide="pause" class="w-3.5 h-3.5 hidden"></i>
+                    <span id="run-btn-label">Run</span>
+                </button>
+
+                <button id="btn-reset" type="button" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-rose-950/70 hover:text-rose-300 hover:border-rose-700/70 text-slate-300 border border-slate-700 transition active:scale-95" title="Reset CPU, Ports &amp; RAM">
+                    <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                    <span class="hidden sm:inline">Reset</span>
+                </button>
+
+                <!-- Speed Slider (1 - 100 Hz) -->
+                <div class="hidden xl:flex items-center gap-2 bg-slate-800/80 border border-slate-700/80 rounded-lg px-2.5 py-1">
+                    <i data-lucide="gauge" class="w-3.5 h-3.5 text-sky-400"></i>
+                    <input id="speed-slider" type="range" min="1" max="100" value="10" class="w-20 accent-sky-500 cursor-pointer">
+                    <span id="speed-readout" class="text-[11px] font-mono text-sky-400 w-11 text-right">10 Hz</span>
+                </div>
             </div>
         </div>
 
-        <!-- Execution Controls -->
-        <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
-            <button id="btn-step-back" type="button" class="flex items-center justify-center w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed" title="Step Backward (up to 1000 instructions)" aria-label="Step Backward" disabled>
-                <i data-lucide="step-back" class="w-3.5 h-3.5"></i>
-            </button>
-
-            <button id="btn-step" type="button" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-600 hover:bg-sky-500 text-white shadow-sm shadow-sky-500/25 transition active:scale-95" title="Step One Instruction (F10)">
-                <i data-lucide="step-forward" class="w-3.5 h-3.5"></i>
-                <span>Step</span>
-                <kbd class="hidden md:inline-block text-[10px] font-mono bg-sky-700/80 px-1 rounded">F10</kbd>
-            </button>
-
-            <button id="btn-run" type="button" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm shadow-emerald-500/25 transition active:scale-95" title="Run or Pause">
-                <i id="icon-run-play" data-lucide="play" class="w-3.5 h-3.5"></i>
-                <i id="icon-run-pause" data-lucide="pause" class="w-3.5 h-3.5 hidden"></i>
-                <span id="run-btn-label">Run</span>
-            </button>
-
-            <button id="btn-reset" type="button" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-rose-950/70 hover:text-rose-300 hover:border-rose-700/70 text-slate-300 border border-slate-700 transition active:scale-95" title="Reset CPU, Ports &amp; RAM">
-                <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
-                <span class="hidden sm:inline">Reset</span>
-            </button>
-
-            <!-- Speed Slider (1 - 100 Hz) -->
-            <div class="hidden xl:flex items-center gap-2 bg-slate-800/80 border border-slate-700/80 rounded-lg px-2.5 py-1">
-                <i data-lucide="gauge" class="w-3.5 h-3.5 text-sky-400"></i>
-                <input id="speed-slider" type="range" min="1" max="100" value="10" class="w-20 accent-sky-500 cursor-pointer">
-                <span id="speed-readout" class="text-[11px] font-mono text-sky-400 w-11 text-right">10 Hz</span>
-            </div>
-
-            <div class="h-6 w-px bg-slate-800"></div>
-
+        <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap ml-auto">
             <!-- File Operations -->
             <button id="btn-open-file" type="button" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-700 hover:bg-slate-600 text-slate-200 border border-slate-600 transition active:scale-95" title="Open File from Computer">
                 <i data-lucide="folder-open" class="w-3.5 h-3.5"></i>
                 <span class="hidden sm:inline">Open</span>
             </button>
 
-            <button id="btn-save-file" type="button" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-700 hover:bg-slate-600 text-slate-200 border border-slate-600 transition active:scale-95" title="Save File to Computer">
-                <i data-lucide="save" class="w-3.5 h-3.5"></i>
-                <span class="hidden sm:inline">Save</span>
-            </button>
+            <div id="save-controls" class="relative flex">
+                <button id="btn-save-file" type="button" class="flex items-center gap-1.5 px-3 py-1.5 rounded-l-lg text-xs font-semibold bg-slate-700 hover:bg-slate-600 text-slate-200 border border-slate-600 transition active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed" title="Save File">
+                    <i data-lucide="save" class="w-3.5 h-3.5"></i>
+                    <span class="hidden sm:inline">Save</span>
+                </button>
+                <button id="btn-save-menu" type="button" class="flex items-center px-1.5 rounded-r-lg bg-slate-700 hover:bg-slate-600 text-slate-200 border border-l-0 border-slate-600" aria-label="More save options" aria-haspopup="menu" aria-expanded="false" aria-controls="save-menu">
+                    <i data-lucide="chevron-down" class="w-3.5 h-3.5"></i>
+                </button>
+                <div id="save-menu" role="menu" class="hidden absolute right-0 top-full mt-1 min-w-[120px] bg-slate-800 border border-slate-600 rounded-lg shadow-xl p-1 z-50">
+                    <button id="btn-save-as" type="button" role="menuitem" class="w-full text-left px-3 py-1.5 rounded text-xs text-slate-200 hover:bg-slate-700">Save As...</button>
+                </div>
+            </div>
 
             <div class="h-6 w-px bg-slate-800"></div>
 
@@ -335,7 +337,7 @@
     <!-- ===================================================================== -->
     <!-- 2. MAIN SPLIT WORKSPACE                                               -->
     <!-- ===================================================================== -->
-    <main id="workspace-main" class="flex-1 min-h-0 flex flex-col lg:flex-row overflow-hidden">
+    <main id="workspace-main" inert class="flex-1 min-h-0 flex flex-col lg:flex-row overflow-hidden">
 
         <!-- ================================================================= -->
         <!-- LEFT PANEL: IDE CODE EDITOR + COMPACT COLLAPSIBLE LINTER          -->
@@ -392,7 +394,15 @@
                         <span id="linter-status-pill" class="shrink-0 text-[11px] font-mono font-semibold text-emerald-400">✓ 0 Errors · 0 Warnings</span>
                         <span id="linter-preview" class="text-[11px] font-mono text-slate-400 truncate hidden sm:inline"></span>
                     </div>
-                    <div class="flex items-center gap-1.5 shrink-0">
+                    <div class="flex items-center gap-1.5 min-w-0">
+                        <label for="preset-select" class="sr-only">Preset</label>
+                        <select id="preset-select" title="Load preset" class="min-w-0 max-w-[230px] bg-slate-800 hover:bg-slate-700/90 text-slate-100 text-xs rounded-lg px-2 py-1 border border-slate-700 focus:outline-none focus:border-sky-500 transition cursor-pointer">
+                            <option value="led_chaser">1) LED Chaser &amp; Shift (RL A, P1, DJNZ)</option>
+                            <option value="add16_carry">2) 16-Bit Addition &amp; Carry (ADD, ADDC, CY, DPTR)</option>
+                            <option value="bubble_sort">3) Bubble Sort in RAM (@R0, CJNE, XCH, DJNZ)</option>
+                            <option value="factorial_stack">4) Factorial via Stack &amp; Subroutine (LCALL, PUSH, POP, MUL)</option>
+                            <option value="bit_flags">5) Bit-Addressable Flags &amp; Ports (SETB, CLR, CPL, JB, JNB)</option>
+                        </select>
                         <button type="button" class="arch-help-btn" data-arch="linter" aria-label="Explain Linter">?</button>
                     </div>
                 </div>
@@ -556,12 +566,24 @@
                             <button type="button" class="arch-help-btn" data-arch="rom_map" aria-label="Explain ROM">?</button>
                         </div>
                     </div>
-                    <span id="mem-tab-legend" class="text-[10px] font-mono text-slate-400">Click any byte to edit • 00H–1FH Banks | 20H–2FH Bit-Addr | 30H–7FH Scratchpad</span>
+                    <span id="mem-tab-legend" class="text-[10px] font-mono text-slate-400">Click a byte to edit; drag to select multiple • 00H–1FH Banks | 20H–2FH Bit-Addr | 30H–7FH Scratchpad</span>
+                </div>
+
+                <div id="ram-batch-editor" class="fixed z-50 top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[min(90vw,28rem)] max-h-[90vh] overflow-y-auto bg-slate-900 border border-sky-500/60 rounded-xl shadow-2xl p-4 hidden font-mono text-xs">
+                    <h2 class="font-bold text-sky-300 mb-2">Edit selected RAM bytes</h2>
+                    <p id="ram-batch-summary" class="text-slate-300 mb-2"></p>
+                    <label for="ram-batch-values" class="block text-slate-400 mb-1">Enter one hex value to fill, or one per selected byte in row order (e.g. 10H 20H 30H). Separate values with spaces or commas.</label>
+                    <textarea id="ram-batch-values" rows="4" spellcheck="false" aria-describedby="ram-batch-error" class="w-full bg-slate-950 border border-slate-700 focus:border-sky-400 rounded-lg px-2 py-1 text-slate-100 outline-none"></textarea>
+                    <p id="ram-batch-error" role="status" class="hidden text-rose-300 mt-1"></p>
+                    <div class="flex justify-end gap-2 mt-3">
+                        <button id="ram-batch-cancel" type="button" class="px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200">Cancel</button>
+                        <button id="ram-batch-apply" type="button" class="px-2.5 py-1 rounded-md bg-sky-600 hover:bg-sky-500 text-white font-semibold">Apply</button>
+                    </div>
                 </div>
 
                 <!-- Tab 1: Internal RAM (128B) -->
                 <div id="panel-ram" class="overflow-x-auto">
-                    <div id="ram-grid" class="min-w-[460px] font-mono text-[11px] space-y-1"></div>
+                    <div id="ram-grid" class="min-w-[460px] font-mono text-[11px] space-y-1 select-none"></div>
                 </div>
 
                 <!-- Tab 2: SFRs & Timers -->
@@ -600,13 +622,14 @@
         <div class="grid grid-cols-2 gap-2 mb-2.5">
             <div>
                 <label for="byte-pop-hex" class="block text-[10px] text-slate-400 mb-0.5">HEX (00–FF)</label>
-                <input id="byte-pop-hex" type="text" maxlength="2" class="w-full bg-slate-950 border border-slate-700 focus:border-sky-400 rounded-lg px-2 py-1 text-center font-bold text-emerald-300 uppercase outline-none">
+                <input id="byte-pop-hex" type="text" maxlength="2" aria-describedby="byte-pop-error" class="w-full bg-slate-950 border border-slate-700 focus:border-sky-400 rounded-lg px-2 py-1 text-center font-bold text-emerald-300 uppercase outline-none">
             </div>
             <div>
                 <label for="byte-pop-dec" class="block text-[10px] text-slate-400 mb-0.5">DEC (0–255)</label>
-                <input id="byte-pop-dec" type="number" min="0" max="255" class="w-full bg-slate-950 border border-slate-700 focus:border-sky-400 rounded-lg px-2 py-1 text-center font-bold text-slate-100 outline-none">
+                <input id="byte-pop-dec" type="number" min="0" max="255" aria-describedby="byte-pop-error" class="w-full bg-slate-950 border border-slate-700 focus:border-sky-400 rounded-lg px-2 py-1 text-center font-bold text-slate-100 outline-none">
             </div>
         </div>
+        <p id="byte-pop-error" role="status" class="hidden text-rose-300 text-[10px] mb-2"></p>
 
         <div class="mb-2.5">
             <div class="flex items-center justify-between text-[10px] text-slate-400 mb-1">
@@ -668,6 +691,8 @@
 
     <!-- Toast Notification -->
     <div id="toast-banner" class="fixed bottom-4 right-4 z-50 px-3.5 py-2 rounded-xl bg-slate-800 border border-slate-700 text-xs font-medium text-slate-100 shadow-xl opacity-0 pointer-events-none transition-opacity duration-200"></div>
+    <button id="btn-comment-selection" type="button" class="fixed z-40 hidden px-2 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow-lg" title="Explain selected commands (Alt+C)">Comment</button>
+    <div id="session-loading" role="status" class="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950 text-slate-300 text-sm">Restoring editor tabs...</div>
 
     <!-- ===================================================================== -->
     <!-- APPLICATION LOGIC                                                     -->
@@ -732,7 +757,8 @@
                 '        XCH A, R1',
                 '        MOV @R0, A',
                 '        DEC R0',
-                '        MOV @R0, R1',
+                '        MOV A, R1',
+                '        MOV @R0, A',
                 '        INC R0',
                 'NOSWAP: DJNZ R3, INNER',
                 '        DJNZ R2, OUTER',
@@ -970,10 +996,14 @@
         const SFR_NAME_TO_ADDR = {};
         const SFR_ADDR_TO_NAME = {};
         const BIT_ADDR_SFRS = {};
+        const BIT_ADDR_SFR_BASES = new Set();
         SFR_LIST.forEach(function (s) {
             SFR_NAME_TO_ADDR[s.name] = s.addr;
             SFR_ADDR_TO_NAME[s.addr] = s.name;
-            if (s.bitAddr) BIT_ADDR_SFRS[s.name] = s.addr;
+            if (s.bitAddr) {
+                BIT_ADDR_SFRS[s.name] = s.addr;
+                BIT_ADDR_SFR_BASES.add(s.addr);
+            }
         });
 
         const NAMED_BITS = {
@@ -1241,15 +1271,16 @@
                 var parts = raw.split('.');
                 if (parts.length !== 2) return null;
                 var baseStr = parts[0].trim();
-                var bitNum = parseInt(parts[1].trim(), 10);
-                if (isNaN(bitNum) || bitNum < 0 || bitNum > 7) return null;
+                var bitToken = parts[1].trim();
+                if (!/^[0-7]$/.test(bitToken)) return null;
+                var bitNum = parseInt(bitToken, 10);
                 if (BIT_ADDR_SFRS[baseStr] !== undefined) {
                     return { type: 'sfr', addr: BIT_ADDR_SFRS[baseStr], bit: bitNum, negated: negated };
                 }
                 var num = parseNumber(baseStr, symbols);
                 if (num !== null) {
                     if (num >= 0x20 && num <= 0x2F) return { type: 'ram', addr: num, bit: bitNum, negated: negated };
-                    if (num >= 0x80 && num <= 0xFF && (num % 8 === 0)) return { type: 'sfr', addr: num, bit: bitNum, negated: negated };
+                    if (BIT_ADDR_SFR_BASES.has(num)) return { type: 'sfr', addr: num, bit: bitNum, negated: negated };
                 }
                 return null;
             }
@@ -1257,7 +1288,7 @@
             if (bitAddr !== null && bitAddr >= 0x00 && bitAddr <= 0x7F) {
                 return { type: 'ram', addr: 0x20 + (bitAddr >> 3), bit: bitAddr & 7, negated: negated };
             }
-            if (bitAddr !== null && bitAddr >= 0x80 && bitAddr <= 0xFF) {
+            if (bitAddr !== null && bitAddr >= 0x80 && bitAddr <= 0xFF && BIT_ADDR_SFR_BASES.has(bitAddr & 0xF8)) {
                 return { type: 'sfr', addr: bitAddr & 0xF8, bit: bitAddr & 7, negated: negated };
             }
             return null;
@@ -1333,6 +1364,7 @@
             if (op === 'SJMP' || op === 'AJMP' || op === 'ACALL' || op === 'JZ' || op === 'JNZ' || op === 'JC' || op === 'JNC' || op === 'PUSH' || op === 'POP') return 2;
             if (op === 'JMP') return 1;
             if (op === 'MOV') {
+                if (ops[0] && ops[1] && (/^C$/i.test(ops[0].trim()) || /^C$/i.test(ops[1].trim()))) return 2;
                 if (ops[0] && ops[0].trim().toUpperCase() === 'DPTR') return 3;
                 if (ops[0] && ops[1] && ops[1].trim().startsWith('#') && !/^R[0-7]$|^A$|^@R[01]$/i.test(ops[0].trim())) return 3;
                 if (ops[0] && ops[1] && !/^R[0-7]$|^A$|^@R[01]$/i.test(ops[0].trim()) && !/^R[0-7]$|^A$|^@R[01]$/i.test(ops[1].trim())) return 3;
@@ -1356,6 +1388,63 @@
             return 2;
         }
 
+        function hasValidOperandForm(op, args, symbols) {
+            var operands = args.map(function (arg) { return classifyOperand(arg, symbols); });
+            var dest = operands[0] && operands[0].kind;
+            var src = operands[1] && operands[1].kind;
+            var accumulatorSources = ['A', 'DIRECT', 'RN', 'AT_RI', 'IMM'];
+            switch (op) {
+                case 'MOV':
+                    if (dest === 'C') return !!parseBitSpec(args[1], symbols);
+                    if (src === 'C') return !!parseBitSpec(args[0], symbols);
+                    if (dest === 'DPTR') return src === 'IMM';
+                    if (dest === 'A') return accumulatorSources.indexOf(src) !== -1;
+                    if (dest === 'DIRECT') return accumulatorSources.indexOf(src) !== -1;
+                    if (dest === 'RN' || dest === 'AT_RI') return ['A', 'DIRECT', 'IMM'].indexOf(src) !== -1;
+                    return false;
+                case 'MOVC':
+                    return dest === 'A' && (src === 'AT_A_DPTR' || src === 'AT_A_PC');
+                case 'MOVX':
+                    return (dest === 'A' && (src === 'AT_DPTR' || src === 'AT_RI')) ||
+                        (src === 'A' && (dest === 'AT_DPTR' || dest === 'AT_RI'));
+                case 'JMP':
+                    return dest === 'AT_A_DPTR';
+                case 'XCH':
+                    return dest === 'A' && ['RN', 'DIRECT', 'AT_RI'].indexOf(src) !== -1;
+                case 'XCHD':
+                    return dest === 'A' && src === 'AT_RI';
+                case 'ADD':
+                case 'ADDC':
+                case 'SUBB':
+                    return dest === 'A' && accumulatorSources.indexOf(src) !== -1;
+                case 'ANL':
+                case 'ORL':
+                case 'XRL':
+                    if (dest === 'A') return accumulatorSources.indexOf(src) !== -1;
+                    if (dest === 'DIRECT') return src === 'A' || src === 'IMM';
+                    return op !== 'XRL' && dest === 'C' && !!parseBitSpec(args[1], symbols);
+                case 'DEC':
+                    return ['A', 'DIRECT', 'RN', 'AT_RI'].indexOf(dest) !== -1;
+                case 'RL': case 'RLC': case 'RR': case 'RRC': case 'SWAP': case 'DA':
+                    return dest === 'A';
+                case 'PUSH':
+                case 'POP':
+                    return dest === 'DIRECT';
+                case 'DJNZ':
+                    return dest === 'RN' || dest === 'DIRECT';
+                case 'CJNE':
+                    return (dest === 'A' && (src === 'DIRECT' || src === 'IMM')) ||
+                        ((dest === 'RN' || dest === 'AT_RI') && src === 'IMM');
+                default:
+                    return true;
+            }
+        }
+
+        function isReservedSymbol(name) {
+            return VALID_OPCODES.has(name) || classifyOperand(name, null).kind !== 'SYMBOL' ||
+                Object.prototype.hasOwnProperty.call(NAMED_BITS, name);
+        }
+
         function assembleAndLint(source) {
             var lines = source.split('\n');
             var diagnostics = [];
@@ -1369,14 +1458,23 @@
                 var lineNum = i + 1;
                 var rawLine = lines[i];
                 var noComment = rawLine.split(';')[0].trim();
-                if (!noComment || hitEnd) continue;
+                if (!noComment) continue;
+                if (hitEnd) {
+                    diagnostics.push({ line: lineNum, severity: 'warning', msg: 'Code after END is ignored.' });
+                    continue;
+                }
 
-                var equMatch = noComment.match(/^([A-Za-z_][A-Za-z0-9_]*)\s+EQU\s+(.+)$/i);
+                var equMatch = noComment.match(/^([A-Za-z_][A-Za-z0-9_]*)\s+EQU(?:\s+(.+))?$/i);
                 if (equMatch) {
                     var symName = equMatch[1].toUpperCase();
-                    var symVal = parseNumber(equMatch[2].trim(), symbols);
-                    if (symVal === null) {
-                        diagnostics.push({ line: lineNum, severity: 'error', msg: 'Invalid numeric value in EQU directive: ' + equMatch[2].trim() });
+                    var symValue = equMatch[2] ? equMatch[2].trim() : '';
+                    var symVal = parseNumber(symValue, symbols);
+                    if (isReservedSymbol(symName)) {
+                        diagnostics.push({ line: lineNum, severity: 'error', msg: 'Reserved name "' + symName + '" cannot be defined as a symbol.' });
+                    } else if (Object.prototype.hasOwnProperty.call(symbols, symName) || Object.prototype.hasOwnProperty.call(labels, symName)) {
+                        diagnostics.push({ line: lineNum, severity: 'error', msg: 'Duplicate symbol "' + symName + '".' });
+                    } else if (symVal === null) {
+                        diagnostics.push({ line: lineNum, severity: 'error', msg: symValue ? 'Invalid numeric value in EQU directive: ' + symValue : 'EQU requires a numeric value.' });
                     } else {
                         symbols[symName] = symVal;
                     }
@@ -1387,8 +1485,12 @@
                 var labelMatch = rest.match(/^([A-Za-z_][A-Za-z0-9_]*)\s*:(.*)$/);
                 if (labelMatch) {
                     var lbl = labelMatch[1].toUpperCase();
-                    if (labels[lbl] !== undefined) {
+                    if (isReservedSymbol(lbl)) {
+                        diagnostics.push({ line: lineNum, severity: 'error', msg: 'Reserved name "' + lbl + '" cannot be used as a label.' });
+                    } else if (Object.prototype.hasOwnProperty.call(labels, lbl)) {
                         diagnostics.push({ line: lineNum, severity: 'error', msg: 'Duplicate label "' + lbl + '".' });
+                    } else if (Object.prototype.hasOwnProperty.call(symbols, lbl)) {
+                        diagnostics.push({ line: lineNum, severity: 'error', msg: 'Duplicate symbol "' + lbl + '".' });
                     } else {
                         labels[lbl] = loc;
                     }
@@ -1422,12 +1524,14 @@
                 }
 
                 if (op === 'END') {
+                    if (ops.length) diagnostics.push({ line: lineNum, severity: 'error', msg: 'END does not accept operands.' });
                     hitEnd = true;
                     continue;
                 }
 
                 if (op === 'DB') {
                     var dbBytes = [];
+                    if (!ops.length) diagnostics.push({ line: lineNum, severity: 'error', msg: 'DB requires at least one byte.' });
                     ops.forEach(function (item) {
                         var v = parseNumber(item, symbols);
                         if (v === null || v < 0 || v > 255) {
@@ -1437,20 +1541,41 @@
                         }
                     });
                     parsedLines.push({ line: lineNum, addr: loc, op: 'DB', ops: ops, size: dbBytes.length, bytes: dbBytes, source: rawLine.trim() });
-                    loc = (loc + dbBytes.length) & 0xFFFF;
+                    loc += dbBytes.length;
                     continue;
                 }
 
                 var size = estimateInstructionSize(op, ops);
                 parsedLines.push({ line: lineNum, addr: loc, op: op, ops: ops, size: size, bytes: [], source: rawLine.trim() });
-                loc = (loc + size) & 0xFFFF;
+                loc += size;
             }
 
             var instructions = [];
             var addrToInst = {};
             var lineToAddr = {};
             var totalBytes = 0;
+            var romOwners = new Int32Array(65536);
             cpu.rom.fill(0);
+
+            function writeCodeBytes(inst) {
+                var overlap = -1;
+                if (inst.bytes.length && inst.addr + inst.bytes.length > 0x10000) {
+                    diagnostics.push({ line: inst.line, severity: 'error', msg: 'Code exceeds the 16-bit ROM address space (0000H–FFFFH).' });
+                }
+                for (var index = 0; index < inst.bytes.length; index++) {
+                    var address = inst.addr + index;
+                    if (address > 0xFFFF) break;
+                    if (romOwners[address]) {
+                        if (overlap === -1) overlap = address;
+                    } else {
+                        romOwners[address] = inst.line;
+                        cpu.rom[address] = inst.bytes[index];
+                    }
+                }
+                if (overlap !== -1) {
+                    diagnostics.push({ line: inst.line, severity: 'error', msg: 'Code address ' + hex4(overlap) + 'H overlaps line ' + romOwners[overlap] + '.' });
+                }
+            }
 
             for (var j = 0; j < parsedLines.length; j++) {
                 var inst = parsedLines[j];
@@ -1459,9 +1584,7 @@
                 var args = inst.ops;
 
                 if (op2 === 'DB') {
-                    for (var b = 0; b < inst.bytes.length; b++) {
-                        cpu.rom[(inst.addr + b) & 0xFFFF] = inst.bytes[b];
-                    }
+                    writeCodeBytes(inst);
                     totalBytes += inst.bytes.length;
                     instructions.push(inst);
                     lineToAddr[ln] = inst.addr;
@@ -1473,7 +1596,25 @@
                     diagnostics.push({ line: ln, severity: 'error', msg: op2 + ' expects ' + expected + ' operand(s), found ' + args.length + '.' });
                 }
 
+                var previousErrors = diagnostics.length;
                 args.forEach(function (arg, idx) {
+                    var isBranchTarget = idx === args.length - 1 &&
+                        (REL_JUMP_OPS.has(op2) || op2 === 'LJMP' || op2 === 'AJMP' || op2 === 'LCALL' || op2 === 'ACALL');
+                    var first = args[0] ? args[0].toUpperCase() : '';
+                    var second = args[1] ? args[1].toUpperCase() : '';
+                    var isBitOperand = (idx === 0 && (op2 === 'SETB' || op2 === 'JB' || op2 === 'JNB' || op2 === 'JBC' ||
+                        ((op2 === 'CLR' || op2 === 'CPL') && first !== 'A'))) ||
+                        (op2 === 'MOV' && ((idx === 1 && first === 'C') || (idx === 0 && second === 'C'))) ||
+                        ((op2 === 'ANL' || op2 === 'ORL') && idx === 1 && first === 'C');
+                    if (isBitOperand) {
+                        var bit = parseBitSpec(arg, symbols);
+                        if (!bit) {
+                            diagnostics.push({ line: ln, severity: 'error', msg: 'Invalid bit address "' + arg + '". Use C, CY, P1.0, 20H.0–2FH.7, or bit-addressable SFR.' });
+                        } else if (bit.negated && !((op2 === 'ANL' || op2 === 'ORL') && idx === 1 && first === 'C')) {
+                            diagnostics.push({ line: ln, severity: 'error', msg: 'Complemented bit operands are only valid with ANL C or ORL C.' });
+                        }
+                        return;
+                    }
                     var cl = classifyOperand(arg, symbols);
                     if (cl.kind === 'BAD_REG') {
                         diagnostics.push({ line: ln, severity: 'error', msg: 'Invalid register "' + cl.raw + '". Valid working registers are R0–R7.' });
@@ -1490,17 +1631,17 @@
                             diagnostics.push({ line: ln, severity: 'error', msg: '8-bit immediate out of range (0–255): ' + cl.raw });
                         }
                     } else if (cl.kind === 'DIRECT' && (cl.addr < 0 || cl.addr > 0xFF)) {
-                        if (op2 !== 'LJMP' && op2 !== 'LCALL' && op2 !== 'AJMP' && op2 !== 'ACALL') {
+                        if (!isBranchTarget) {
                             diagnostics.push({ line: ln, severity: 'error', msg: 'Direct address out of range (00H–FFH): ' + cl.raw });
                         }
+                    } else if (cl.kind === 'SYMBOL' && !isBranchTarget) {
+                        diagnostics.push({ line: ln, severity: 'error', msg: 'Unrecognized operand "' + cl.raw + '". Use a valid register, address, or EQU symbol.' });
                     }
                 });
 
-                if (op2 === 'SETB' || op2 === 'JB' || op2 === 'JNB' || op2 === 'JBC' ||
-                    ((op2 === 'CLR' || op2 === 'CPL') && args[0] && args[0].toUpperCase() !== 'A')) {
-                    if (args[0] && !parseBitSpec(args[0], symbols)) {
-                        diagnostics.push({ line: ln, severity: 'error', msg: 'Invalid bit address "' + args[0] + '". Use C, CY, P1.0, 20H.0–2FH.7, or bit-addressable SFR.' });
-                    }
+                if (args.length === expected && diagnostics.length === previousErrors &&
+                    !hasValidOperandForm(op2, args, symbols)) {
+                    diagnostics.push({ line: ln, severity: 'error', msg: 'Invalid operands for ' + op2 + ': ' + args.join(', ') + (op2 === 'JMP' ? '. Use JMP @A+DPTR.' : '. See the ISA Guide for valid forms.') });
                 }
 
                 if (REL_JUMP_OPS.has(op2) || op2 === 'LJMP' || op2 === 'AJMP' || op2 === 'LCALL' || op2 === 'ACALL') {
@@ -1509,11 +1650,17 @@
                         var targetAddr = resolveTargetAddress(targetToken, inst.addr, labels, symbols);
                         if (targetAddr === null) {
                             diagnostics.push({ line: ln, severity: 'error', msg: 'Undefined jump/call label "' + targetToken + '".' });
+                        } else if (targetAddr < 0 || targetAddr > 0xFFFF) {
+                            diagnostics.push({ line: ln, severity: 'error', msg: 'Jump/call target "' + targetToken + '" is outside the 16-bit code address space.' });
                         } else if (REL_JUMP_OPS.has(op2)) {
-                            var offset = targetAddr - (inst.addr + inst.size);
+                            var nextAddr = (inst.addr + inst.size) & 0xFFFF;
+                            var offset = ((targetAddr - nextAddr + 0x8000) & 0xFFFF) - 0x8000;
                             if (offset < -128 || offset > 127) {
                                 diagnostics.push({ line: ln, severity: 'error', msg: 'Relative jump target "' + targetToken + '" out of range (' + offset + ' bytes; limit is -128..+127).' });
                             }
+                        } else if ((op2 === 'AJMP' || op2 === 'ACALL') &&
+                            (targetAddr & 0xF800) !== (((inst.addr + inst.size) & 0xFFFF) & 0xF800)) {
+                            diagnostics.push({ line: ln, severity: 'error', msg: op2 + ' target "' + targetToken + '" must be in the same 2KB page as the next instruction.' });
                         }
                     }
                 }
@@ -1523,9 +1670,7 @@
                 for (var k = 1; k < inst.size; k++) {
                     inst.bytes.push((inst.addr + k * 17 + opByte) & 0xFF);
                 }
-                for (var m = 0; m < inst.bytes.length; m++) {
-                    cpu.rom[(inst.addr + m) & 0xFFFF] = inst.bytes[m];
-                }
+                writeCodeBytes(inst);
 
                 totalBytes += inst.size;
                 instructions.push(inst);
@@ -2071,18 +2216,34 @@
             ta.style.height = targetHeight + 'px';
             pre.style.minHeight = targetHeight + 'px';
 
-            // Render inline syntax-highlighted HTML joined by single '\n' + trailing '\n'
-            pre.innerHTML = lines.map(highlightLine).join('\n') + '\n';
-
             var activeInst = cpu.assembled.addrToInst[cpu.pc];
             var activeLine = activeInst ? activeInst.line : -1;
 
             var diagByLine = {};
+            var errorsByLine = {};
             cpu.assembled.diagnostics.forEach(function (d) {
                 if (!diagByLine[d.line] || d.severity === 'error') {
                     diagByLine[d.line] = d.severity;
                 }
+                if (d.severity === 'error') {
+                    if (!errorsByLine[d.line]) errorsByLine[d.line] = [];
+                    errorsByLine[d.line].push(d.msg);
+                }
             });
+
+            var maxColumns = 0;
+            pre.innerHTML = lines.map(function (line, index) {
+                var messages = errorsByLine[index + 1];
+                var suffix = messages ? '  × ' + messages.join(' | ') : '';
+                var columns = 0;
+                (line + suffix).split('').forEach(function (character) {
+                    columns += character === '\t' ? 4 - (columns % 4) : 1;
+                });
+                maxColumns = Math.max(maxColumns, columns);
+                return highlightLine(line) + (suffix ? '<span class="text-rose-400">' + escapeHTML(suffix) + '</span>' : '');
+            }).join('\n') + '\n';
+            document.getElementById('editor-stage').style.minWidth = Object.keys(errorsByLine).length
+                ? 'calc(' + maxColumns + 'ch + 32px)' : '';
 
             var gutterFrag = document.createDocumentFragment();
             for (var i = 1; i <= lineCount; i++) {
@@ -2102,6 +2263,10 @@
                     gRow.textContent = String(i);
                 } else {
                     gRow.textContent = String(i);
+                }
+                if (errorsByLine[i]) {
+                    gRow.title = errorsByLine[i].join('\n');
+                    gRow.setAttribute('aria-label', 'Line ' + i + ': ' + errorsByLine[i].join(' '));
                 }
                 gutterFrag.appendChild(gRow);
             }
@@ -2171,6 +2336,8 @@
             }
         }
 
+        var updateLinterForDiagnostics = function () {};
+
         function renderLinterPanel() {
             var diags = cpu.assembled.diagnostics;
             var errCount = diags.filter(function (d) { return d.severity === 'error'; }).length;
@@ -2206,6 +2373,7 @@
                 ok.className = 'text-emerald-400/90 px-2 py-1 rounded bg-emerald-500/10 border border-emerald-500/20';
                 ok.textContent = '✓ Assembly syntax and semantics valid. Ready to step or run.';
                 out.appendChild(ok);
+                updateLinterForDiagnostics(diags);
                 return;
             }
 
@@ -2228,6 +2396,7 @@
                 });
                 out.appendChild(btn);
             });
+            updateLinterForDiagnostics(diags);
         }
 
         function focusEditorLine(lineNumber) {
@@ -2461,65 +2630,75 @@
             return 'Scratchpad / Stack';
         }
 
+        var ramSelection = [];
+        var ramDrag = null;
+        var suppressRamClick = false;
+
         function renderRAMGrid() {
             var grid = document.getElementById('ram-grid');
-            grid.innerHTML = '';
+            if (!grid.children.length) {
+                var hdr = document.createElement('div');
+                hdr.className = 'grid grid-cols-[44px_repeat(16,minmax(0,1fr))] gap-1 text-[10px] text-slate-500 text-center pb-0.5';
+                var emptyH = document.createElement('div');
+                emptyH.textContent = 'ADDR';
+                hdr.appendChild(emptyH);
+                for (var c = 0; c < 16; c++) {
+                    var ch = document.createElement('div');
+                    ch.textContent = '+' + c.toString(16).toUpperCase();
+                    hdr.appendChild(ch);
+                }
+                grid.appendChild(hdr);
 
-            var hdr = document.createElement('div');
-            hdr.className = 'grid grid-cols-[44px_repeat(16,minmax(0,1fr))] gap-1 text-[10px] text-slate-500 text-center pb-0.5';
-            var emptyH = document.createElement('div');
-            emptyH.textContent = 'ADDR';
-            hdr.appendChild(emptyH);
-            for (var c = 0; c < 16; c++) {
-                var ch = document.createElement('div');
-                ch.textContent = '+' + c.toString(16).toUpperCase();
-                hdr.appendChild(ch);
-            }
-            grid.appendChild(hdr);
+                for (var row = 0; row < 8; row++) {
+                    var base = row * 16;
+                    var rDiv = document.createElement('div');
+                    rDiv.className = 'grid grid-cols-[44px_repeat(16,minmax(0,1fr))] gap-1 items-center';
+                    var rLbl = document.createElement('div');
+                    rLbl.className = 'text-[10px] text-slate-500 font-semibold';
+                    rLbl.textContent = hex2(base) + 'H';
+                    rDiv.appendChild(rLbl);
 
-            var spAddr = cpu.sfr[0x81];
-
-            for (var row = 0; row < 8; row++) {
-                var base = row * 16;
-                var rDiv = document.createElement('div');
-                rDiv.className = 'grid grid-cols-[44px_repeat(16,minmax(0,1fr))] gap-1 items-center';
-
-                var rLbl = document.createElement('div');
-                rLbl.className = 'text-[10px] text-slate-500 font-semibold';
-                rLbl.textContent = hex2(base) + 'H';
-                rDiv.appendChild(rLbl);
-
-                for (var col = 0; col < 16; col++) {
-                    var addr = base + col;
-                    var val = cpu.ram[addr];
-                    var cell = document.createElement('button');
-                    cell.type = 'button';
-
-                    var colorCls = 'bg-slate-950/90 border-slate-800 text-slate-300';
-                    if (addr < 0x20) colorCls = 'bg-sky-950/45 border-sky-900/70 text-sky-200';
-                    else if (addr < 0x30) colorCls = 'bg-indigo-950/45 border-indigo-900/70 text-indigo-200';
-
-                    if (val !== 0) colorCls += ' font-bold';
-                    else colorCls += ' opacity-70';
-
-                    if (addr === spAddr) colorCls += ' ring-1 ring-amber-400';
-
-                    cell.className = 'py-1 rounded border text-center text-[11px] hover:border-sky-400 hover:opacity-100 transition ' + colorCls;
-                    if (cpu.lastChanged.ram[addr]) cell.classList.add('mem-updated');
-                    cell.textContent = hex2(val);
-                    cell.title = 'RAM ' + hex2(addr) + 'H (' + getRamRegionLabel(addr) + ') = ' + hex2(val) + 'H (' + val + ') — Click to edit';
-
-                    (function (a, el) {
+                    for (var col = 0; col < 16; col++) {
+                        var addr = base + col;
+                        var cell = document.createElement('button');
+                        cell.type = 'button';
+                        cell.dataset.ramAddr = String(addr);
+                        cell.style.touchAction = 'none';
+                        var colorCls = 'bg-slate-950/90 border-slate-800 text-slate-300';
+                        if (addr < 0x20) colorCls = 'bg-sky-950/45 border-sky-900/70 text-sky-200';
+                        else if (addr < 0x30) colorCls = 'bg-indigo-950/45 border-indigo-900/70 text-indigo-200';
+                        cell.className = 'py-1 rounded border text-center text-[11px] hover:border-sky-400 hover:opacity-100 transition ' + colorCls;
                         cell.addEventListener('click', function (ev) {
                             ev.stopPropagation();
-                            openByteEditor('ram', a, el);
+                            openByteEditor('ram', Number(this.dataset.ramAddr), this);
                         });
-                    })(addr, cell);
-
-                    rDiv.appendChild(cell);
+                        cell.addEventListener('animationend', function (ev) {
+                            if (ev.animationName === 'memFlash') this.classList.remove('mem-updated');
+                        });
+                        rDiv.appendChild(cell);
+                    }
+                    grid.appendChild(rDiv);
                 }
-                grid.appendChild(rDiv);
             }
+
+            var spAddr = cpu.sfr[0x81];
+            grid.querySelectorAll('[data-ram-addr]').forEach(function (cell) {
+                var addr = Number(cell.dataset.ramAddr);
+                var val = cpu.ram[addr];
+                var display = hex2(val);
+                if (cell.textContent !== display) {
+                    cell.textContent = display;
+                    cell.title = 'RAM ' + hex2(addr) + 'H (' + getRamRegionLabel(addr) + ') = ' + display + 'H (' + val + ') — Click to edit';
+                    if (cpu.lastChanged.ram[addr]) cell.classList.add('mem-updated');
+                }
+                cell.classList.toggle('font-bold', val !== 0);
+                cell.classList.toggle('opacity-70', val === 0);
+                cell.classList.toggle('ring-1', addr === spAddr);
+                cell.classList.toggle('ring-amber-400', addr === spAddr);
+                var selected = ramSelection.indexOf(addr) !== -1;
+                cell.classList.toggle('ring-2', selected);
+                cell.classList.toggle('ring-sky-400', selected);
+            });
         }
 
         function renderSFRGrid() {
@@ -2589,6 +2768,7 @@
         var byteEditState = { open: false, kind: 'ram', addr: 0 };
 
         function openByteEditor(kind, addr, anchorEl) {
+            closeRamBatchEditor();
             byteEditState.open = true;
             byteEditState.kind = kind;
             byteEditState.addr = addr;
@@ -2621,7 +2801,7 @@
             return byteEditState.kind === 'ram' ? cpu.ram[byteEditState.addr] : cpu.sfr[byteEditState.addr];
         }
 
-        function setEditedByteValue(val) {
+        function setEditedByteValue(val, sourceInput) {
             var v = ((val % 256) + 256) % 256;
             clearStepHistory();
             if (byteEditState.kind === 'ram') {
@@ -2630,11 +2810,18 @@
             } else {
                 writeDirect(byteEditState.addr, v);
             }
-            syncByteEditorUI();
+            syncByteEditorUI(sourceInput);
             renderAll();
         }
 
-        function syncByteEditorUI() {
+        function showByteInputError(input, message) {
+            input.setAttribute('aria-invalid', 'true');
+            var error = document.getElementById('byte-pop-error');
+            error.textContent = message;
+            error.classList.remove('hidden');
+        }
+
+        function syncByteEditorUI(sourceInput) {
             var val = getEditedByteValue();
             document.getElementById('byte-pop-kind').textContent = byteEditState.kind === 'ram' ? 'RAM' : 'SFR';
             document.getElementById('byte-pop-addr').textContent = hex2(byteEditState.addr) + 'H';
@@ -2642,8 +2829,11 @@
                 ? getRamRegionLabel(byteEditState.addr)
                 : (SFR_ADDR_TO_NAME[byteEditState.addr] || 'SFR');
 
-            document.getElementById('byte-pop-hex').value = hex2(val);
-            document.getElementById('byte-pop-dec').value = String(val);
+            if (sourceInput !== 'hex') document.getElementById('byte-pop-hex').value = hex2(val);
+            if (sourceInput !== 'dec') document.getElementById('byte-pop-dec').value = String(val);
+            document.getElementById('byte-pop-hex').removeAttribute('aria-invalid');
+            document.getElementById('byte-pop-dec').removeAttribute('aria-invalid');
+            document.getElementById('byte-pop-error').classList.add('hidden');
             document.getElementById('byte-pop-bin').textContent = bin8(val) + 'b';
 
             var bitsWrap = document.getElementById('byte-pop-bits');
@@ -2665,6 +2855,75 @@
                     bitsWrap.appendChild(bBtn);
                 })(bit);
             }
+        }
+
+        function selectRamRectangle(start, end) {
+            var firstRow = Math.min(start >> 4, end >> 4);
+            var lastRow = Math.max(start >> 4, end >> 4);
+            var firstCol = Math.min(start & 15, end & 15);
+            var lastCol = Math.max(start & 15, end & 15);
+            var selected = [];
+            for (var row = firstRow; row <= lastRow; row++) {
+                for (var col = firstCol; col <= lastCol; col++) selected.push(row * 16 + col);
+            }
+            return selected;
+        }
+
+        function highlightRamSelection() {
+            document.querySelectorAll('#ram-grid [data-ram-addr]').forEach(function (cell) {
+                var selected = ramSelection.indexOf(Number(cell.dataset.ramAddr)) !== -1;
+                cell.classList.toggle('ring-2', selected);
+                cell.classList.toggle('ring-sky-400', selected);
+            });
+        }
+
+        function closeRamBatchEditor() {
+            document.getElementById('ram-batch-editor').classList.add('hidden');
+            ramSelection = [];
+            highlightRamSelection();
+        }
+
+        function openRamBatchEditor() {
+            closeByteEditor();
+            var editor = document.getElementById('ram-batch-editor');
+            document.getElementById('ram-batch-summary').textContent =
+                ramSelection.length + ' bytes selected: ' + ramSelection.map(function (addr) { return hex2(addr) + 'H'; }).join(', ');
+            var input = document.getElementById('ram-batch-values');
+            input.value = ramSelection.map(function (addr) { return hex2(cpu.ram[addr]); }).join(' ');
+            input.removeAttribute('aria-invalid');
+            document.getElementById('ram-batch-error').classList.add('hidden');
+            editor.classList.remove('hidden');
+            input.focus();
+            input.select();
+        }
+
+        function applyRamBatch() {
+            var input = document.getElementById('ram-batch-values');
+            var text = input.value.trim();
+            var values = text ? text.split(/[\s,]+/) : [];
+            var invalidValue = values.find(function (value) { return !/^0*[0-9a-fA-F]{1,2}h?$/i.test(value); });
+            var errorMessage = '';
+            if (invalidValue) {
+                errorMessage = 'Invalid hex byte "' + invalidValue + '". Use values from 00 to FF, optionally followed by H.';
+            } else if (values.length !== 1 && values.length !== ramSelection.length) {
+                errorMessage = 'Entered ' + values.length + ' values for ' + ramSelection.length +
+                    ' selected bytes. Enter one value to fill, or one for each selected byte.';
+            }
+            if (errorMessage) {
+                input.setAttribute('aria-invalid', 'true');
+                var error = document.getElementById('ram-batch-error');
+                error.textContent = errorMessage;
+                error.classList.remove('hidden');
+                return;
+            }
+            clearStepHistory();
+            ramSelection.forEach(function (addr, index) {
+                var value = values.length === 1 ? values[0] : values[index];
+                cpu.ram[addr] = parseInt(value.replace(/h$/i, ''), 16);
+                cpu.lastChanged.ram[addr] = true;
+            });
+            closeRamBatchEditor();
+            renderAll();
         }
 
         // --------------------------------------------------------------------
@@ -2816,6 +3075,122 @@
         // --------------------------------------------------------------------
         // 14. TOAST HELPER & EDITOR SYNC
         // --------------------------------------------------------------------
+        function describeCommentOperand(operand, external) {
+            if (operand.charAt(0) === '#') return 'value ' + operand.slice(1);
+            if (operand.charAt(0) === '/') return 'NOT ' + operand.slice(1);
+            if (/^@R[01]$/i.test(operand) || (external && /^@DPTR$/i.test(operand))) {
+                return (external ? 'external RAM' : 'RAM') + ' at the address in ' + operand.slice(1);
+            }
+            return operand;
+        }
+
+        function explainAssemblyLine(line) {
+            var equ = line.trim().match(/^([A-Za-z_][A-Za-z0-9_]*)\s+EQU\s+(.+)$/i);
+            if (equ) return 'Define ' + equ[1] + ' as ' + equ[2].trim();
+            var instruction = line.replace(/^\s*[A-Za-z_][A-Za-z0-9_]*\s*:\s*/, '');
+            var match = instruction.match(/^\s*([A-Za-z]+)(?:\s+(.*?))?\s*$/);
+            if (!match) return null;
+            var op = match[1].toUpperCase();
+            var raw = match[2] || '';
+            var args = raw ? raw.split(',').map(function (arg) { return arg.trim(); }) : [];
+            if (args.some(function (arg) { return !arg; })) return null;
+            if (op === 'ORG') return args.length === 1 ? 'Set the code address to ' + args[0] : null;
+            if (op === 'END') return args.length === 0 ? 'End the program' : null;
+            if (op === 'DB') return args.length ? 'Store bytes ' + args.join(', ') + ' in code memory' : null;
+            var expected = getExpectedOperandCount(op);
+            if (expected === null || args.length !== expected) return null;
+            var a = args[0] ? describeCommentOperand(args[0], op === 'MOVX') : '';
+            var b = args[1] ? describeCommentOperand(args[1], op === 'MOVX') : '';
+            switch (op) {
+                case 'MOV': case 'MOVX': return 'Copy ' + b + ' to ' + a;
+                case 'MOVC': return 'Read code memory at ' + args[1].replace(/^@/, '') + ' into ' + a;
+                case 'PUSH': return 'Push ' + a + ' onto the stack';
+                case 'POP': return 'Pop from the stack into ' + a;
+                case 'XCH': return 'Exchange ' + a + ' and ' + b;
+                case 'XCHD': return 'Exchange the low four bits of ' + a + ' and ' + b;
+                case 'ADD': return 'Add ' + b + ' to ' + a;
+                case 'ADDC': return 'Add ' + b + ' and carry to ' + a;
+                case 'SUBB': return 'Subtract ' + b + ' and borrow from ' + a;
+                case 'INC': return 'Increase ' + a + ' by one';
+                case 'DEC': return 'Decrease ' + a + ' by one';
+                case 'MUL': return 'Multiply A by B, storing the result in B:A';
+                case 'DIV': return 'Divide A by B, putting the quotient in A and remainder in B';
+                case 'DA': return 'Decimal-adjust ' + a + ' after BCD addition';
+                case 'ANL': return 'AND ' + a + ' with ' + b;
+                case 'ORL': return 'OR ' + a + ' with ' + b;
+                case 'XRL': return 'XOR ' + a + ' with ' + b;
+                case 'CLR': return 'Clear ' + a;
+                case 'CPL': return 'Invert ' + a;
+                case 'SETB': return 'Set ' + a + ' to one';
+                case 'RL': return 'Rotate ' + a + ' left';
+                case 'RLC': return 'Rotate ' + a + ' left through carry';
+                case 'RR': return 'Rotate ' + a + ' right';
+                case 'RRC': return 'Rotate ' + a + ' right through carry';
+                case 'SWAP': return 'Swap the upper and lower halves of ' + a;
+                case 'SJMP': case 'LJMP': case 'AJMP': case 'JMP': return 'Jump to ' + a.replace(/^@/, '');
+                case 'JZ': return 'Jump to ' + a + ' if A is zero';
+                case 'JNZ': return 'Jump to ' + a + ' if A is not zero';
+                case 'JC': return 'Jump to ' + a + ' if carry is set';
+                case 'JNC': return 'Jump to ' + a + ' if carry is clear';
+                case 'JB': return 'Jump to ' + b + ' if ' + a + ' is set';
+                case 'JNB': return 'Jump to ' + b + ' if ' + a + ' is clear';
+                case 'JBC': return 'If ' + a + ' is set, clear it and jump to ' + b;
+                case 'CJNE': return 'Compare ' + a + ' with ' + b + ' and jump to ' + args[2] + ' if unequal';
+                case 'DJNZ': return 'Decrease ' + a + ' and jump to ' + b + ' if not zero';
+                case 'ACALL': case 'LCALL': return 'Call the subroutine at ' + a;
+                case 'RET': return 'Return from the subroutine';
+                case 'RETI': return 'Return from the interrupt';
+                case 'NOP': return 'Do nothing for one cycle';
+                default: return null;
+            }
+        }
+
+        function commentSelectedLines(textarea) {
+            var start = textarea.selectionStart;
+            var end = textarea.selectionEnd;
+            if (start === end) {
+                showToast('Select command lines to comment.');
+                return;
+            }
+            var text = textarea.value;
+            var lineStart = start === 0 ? 0 : text.lastIndexOf('\n', start - 1) + 1;
+            var lastSelected = text[end - 1] === '\n' ? end - 1 : end;
+            var lineEnd = text.indexOf('\n', lastSelected);
+            if (lineEnd === -1) lineEnd = text.length;
+            var count = 0;
+            var replacement = text.slice(lineStart, lineEnd).split('\n').map(function (line) {
+                if (line.indexOf(';') !== -1) return line;
+                var comment = explainAssemblyLine(line);
+                if (!comment) return line;
+                count++;
+                return line + ' ; ' + comment;
+            }).join('\n');
+            if (!count) {
+                showToast('No uncommented commands in the selection.');
+                return;
+            }
+            textarea.focus();
+            textarea.setRangeText(replacement, lineStart, lineEnd, 'select');
+            onCodeChanged();
+        }
+
+        function updateCommentButton() {
+            var textarea = document.getElementById('code-textarea');
+            var button = document.getElementById('btn-comment-selection');
+            if ((document.activeElement !== textarea && document.activeElement !== button) ||
+                textarea.selectionStart === textarea.selectionEnd) {
+                button.classList.add('hidden');
+                return;
+            }
+            var container = document.getElementById('editor-scroll-container').getBoundingClientRect();
+            var editorRect = textarea.getBoundingClientRect();
+            var line = textarea.value.slice(0, textarea.selectionStart).split('\n').length - 1;
+            button.classList.remove('hidden');
+            var top = editorRect.top + 12 + line * 24;
+            button.style.top = Math.max(container.top + 4, Math.min(top, container.bottom - button.offsetHeight - 4)) + 'px';
+            button.style.left = Math.max(container.left + 4, container.right - button.offsetWidth - 12) + 'px';
+        }
+
         var toastTimer = null;
         function showToast(msg) {
             var el = document.getElementById('toast-banner');
@@ -2849,6 +3224,104 @@
         var editorTabs = [];
         var activeEditorTabId = null;
         var nextEditorTabId = 0;
+        var editorSessionDB = null;
+        var editorSessionErrorShown = false;
+
+        function reportEditorSessionError(err) {
+            if (editorSessionErrorShown) return;
+            editorSessionErrorShown = true;
+            console.error('Editor session storage failed:', err);
+            showToast('Could not store editor tabs locally. Save files separately.');
+        }
+
+        function openEditorSessionDB() {
+            return new Promise(function (resolve, reject) {
+                if (!window.indexedDB) {
+                    reject(new Error('IndexedDB is unavailable'));
+                    return;
+                }
+                var request = window.indexedDB.open('8051studio-editor', 1);
+                var blocked = false;
+                request.onupgradeneeded = function () {
+                    request.result.createObjectStore('session');
+                };
+                request.onblocked = function () {
+                    blocked = true;
+                    reject(new Error('Editor session database is blocked'));
+                };
+                request.onerror = function () { reject(request.error); };
+                request.onsuccess = function () {
+                    if (blocked) {
+                        request.result.close();
+                        return;
+                    }
+                    resolve(request.result);
+                };
+            });
+        }
+
+        async function readEditorSession() {
+            editorSessionDB = await openEditorSessionDB();
+            var db = editorSessionDB;
+            db.onversionchange = function () {
+                db.close();
+                if (editorSessionDB === db) editorSessionDB = null;
+                reportEditorSessionError(new Error('Editor session database was closed'));
+            };
+            return new Promise(function (resolve, reject) {
+                var transaction = db.transaction('session', 'readonly');
+                var request = transaction.objectStore('session').get('tabs');
+                request.onsuccess = function () { resolve(request.result); };
+                request.onerror = function () { reject(request.error); };
+                transaction.onabort = function () { reject(transaction.error); };
+            });
+        }
+
+        function restoreEditorSession(session) {
+            if (session === undefined) return false;
+            if (!session || !Array.isArray(session.tabs) || !session.tabs.length) {
+                throw new Error('Invalid editor session');
+            }
+            var ids = new Set();
+            var restored = session.tabs.map(function (tab) {
+                if (!tab || !Number.isSafeInteger(tab.id) || tab.id <= 0 || ids.has(tab.id) ||
+                    typeof tab.name !== 'string' || typeof tab.content !== 'string' ||
+                    typeof tab.savedContent !== 'string' || typeof tab.hasSavedFile !== 'boolean') {
+                    throw new Error('Invalid editor tab');
+                }
+                ids.add(tab.id);
+                return {
+                    id: tab.id, name: tab.name, content: tab.content, savedContent: tab.savedContent,
+                    fileHandle: tab.fileHandle || null, hasSavedFile: tab.hasSavedFile, saving: false
+                };
+            });
+            if (!ids.has(session.activeTabId)) throw new Error('Invalid active editor tab');
+            editorTabs = restored;
+            activeEditorTabId = session.activeTabId;
+            nextEditorTabId = restored.reduce(function (max, tab) { return Math.max(max, tab.id); }, 0);
+            return true;
+        }
+
+        function persistEditorSession() {
+            if (!editorSessionDB || !getEditorTab(activeEditorTabId)) return;
+            var snapshot = {
+                activeTabId: activeEditorTabId,
+                tabs: editorTabs.map(function (tab) {
+                    return {
+                        id: tab.id, name: tab.name, content: tab.content, savedContent: tab.savedContent,
+                        fileHandle: tab.fileHandle, hasSavedFile: tab.hasSavedFile
+                    };
+                })
+            };
+            try {
+                var transaction = editorSessionDB.transaction('session', 'readwrite');
+                transaction.objectStore('session').put(snapshot, 'tabs');
+                transaction.oncomplete = function () { editorSessionErrorShown = false; };
+                transaction.onabort = function () { reportEditorSessionError(transaction.error); };
+            } catch (err) {
+                reportEditorSessionError(err);
+            }
+        }
 
         function getEditorTab(id) {
             return editorTabs.find(function (tab) { return tab.id === id; });
@@ -2857,6 +3330,9 @@
         function renderEditorTabs() {
             var tabList = document.getElementById('editor-tabs');
             tabList.textContent = '';
+            var activeTab = getEditorTab(activeEditorTabId);
+            document.getElementById('btn-save-file').disabled = !activeTab || activeTab.saving ||
+                (activeTab.hasSavedFile && activeTab.content === activeTab.savedContent);
 
             editorTabs.forEach(function (tab) {
                 var active = tab.id === activeEditorTabId;
@@ -2900,14 +3376,18 @@
                 tabItem.appendChild(closeButton);
                 tabList.appendChild(tabItem);
             });
+            persistEditorSession();
         }
 
-        function addEditorTab(name, code) {
+        function addEditorTab(name, code, fileHandle, hasSavedFile) {
             var tab = {
                 id: ++nextEditorTabId,
                 name: name,
                 content: code,
-                savedContent: code
+                savedContent: code,
+                fileHandle: fileHandle || null,
+                hasSavedFile: !!hasSavedFile,
+                saving: false
             };
             editorTabs.push(tab);
             renderEditorTabs();
@@ -2939,6 +3419,10 @@
         function closeEditorTab(id) {
             var tab = getEditorTab(id);
             if (!tab) return;
+            if (tab.saving) {
+                showToast('Wait for the file to finish saving.');
+                return;
+            }
             if (tab.content !== tab.savedContent &&
                 !window.confirm('Discard unsaved changes in ' + tab.name + '?')) {
                 return;
@@ -2965,7 +3449,7 @@
 
             var tab = getEditorTab(activeEditorTabId);
             tab.content = code;
-            tab.savedContent = code;
+            if (!tab.hasSavedFile) tab.savedContent = code;
             document.getElementById('code-textarea').value = code;
             renderEditorTabs();
             cpu.assembled = assembleAndLint(code);
@@ -2977,25 +3461,118 @@
         // --------------------------------------------------------------------
         // FILE OPERATIONS (Open & Save)
         // --------------------------------------------------------------------
-        function openFile() {
-            document.getElementById('file-input-open').click();
+        var FILE_PICKER_TYPES = [{
+            description: 'Assembly and text files',
+            accept: { 'text/plain': ['.asm', '.s', '.txt'] }
+        }];
+
+        async function openFile() {
+            if (typeof window.showOpenFilePicker !== 'function') {
+                document.getElementById('file-input-open').click();
+                return;
+            }
+            try {
+                var handles = await window.showOpenFilePicker({ multiple: true, types: FILE_PICKER_TYPES });
+                var results = await Promise.allSettled(handles.map(async function (handle) {
+                    var file = await handle.getFile();
+                    return { name: file.name, content: await file.text(), handle: handle };
+                }));
+                var opened = [];
+                var failures = [];
+                results.forEach(function (result, index) {
+                    if (result.status === 'fulfilled') {
+                        var file = result.value;
+                        opened.push(addEditorTab(file.name, file.content, file.handle, true));
+                    } else {
+                        console.error('Could not read file:', result.reason);
+                        failures.push(handles[index].name);
+                    }
+                });
+                if (opened.length) activateEditorTab(opened[opened.length - 1]);
+                if (failures.length) showToast('Could not read: ' + failures.join(', '));
+                else if (opened.length) showToast('Opened ' + opened.length + (opened.length === 1 ? ' file.' : ' files.'));
+            } catch (err) {
+                if (err.name !== 'AbortError') {
+                    console.error('Could not open files:', err);
+                    showToast('Could not open files. Check browser permissions.');
+                }
+            }
         }
 
-        function saveFile() {
+        async function saveFile(saveAs) {
             var tab = getEditorTab(activeEditorTabId);
             if (!tab) return;
-
+            if (tab.saving) {
+                showToast('This file is already being saved.');
+                return;
+            }
             tab.content = document.getElementById('code-textarea').value;
-            var blob = new Blob([tab.content], { type: 'text/plain' });
+            if (!saveAs && tab.hasSavedFile && tab.content === tab.savedContent) return;
+            var content = tab.content;
+            tab.saving = true;
+            renderEditorTabs();
+            try {
+                var handle = saveAs ? null : tab.fileHandle;
+                if (!handle && typeof window.showSaveFilePicker === 'function') {
+                    try {
+                        handle = await window.showSaveFilePicker({ suggestedName: tab.name, types: FILE_PICKER_TYPES });
+                    } catch (pickerError) {
+                        if (pickerError.name === 'AbortError') return;
+                        throw pickerError;
+                    }
+                }
+                if (!handle) {
+                    downloadFile(tab.name, content);
+                    if (saveAs) tab.fileHandle = null;
+                    tab.hasSavedFile = true;
+                    tab.savedContent = content;
+                    renderEditorTabs();
+                    showToast('Download started. This browser cannot save back to the same file.');
+                    return;
+                }
+                if (typeof handle.queryPermission === 'function') {
+                    var permission = await handle.queryPermission({ mode: 'readwrite' });
+                    if (permission !== 'granted') permission = await handle.requestPermission({ mode: 'readwrite' });
+                    if (permission !== 'granted') {
+                        showToast('Save permission denied for ' + handle.name + '.');
+                        return;
+                    }
+                }
+                var writable = await handle.createWritable();
+                try {
+                    await writable.write(content);
+                    await writable.close();
+                } catch (err) {
+                    try {
+                        await writable.abort();
+                    } catch (abortError) {
+                        console.error('Could not abort file write:', abortError);
+                    }
+                    throw err;
+                }
+                tab.fileHandle = handle;
+                tab.hasSavedFile = true;
+                tab.name = handle.name;
+                tab.savedContent = content;
+                renderEditorTabs();
+                showToast('Saved: ' + tab.name);
+            } catch (err) {
+                console.error('Could not save file:', err);
+                showToast('Could not save ' + tab.name + '. Check browser permissions and try again.');
+            } finally {
+                tab.saving = false;
+                renderEditorTabs();
+            }
+        }
+
+        function downloadFile(name, content) {
+            var blob = new Blob([content], { type: 'text/plain' });
             var url = URL.createObjectURL(blob);
             var link = document.getElementById('file-download-link');
             link.href = url;
-            link.download = tab.name;
+            link.download = name;
             link.click();
             window.setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
-            tab.savedContent = tab.content;
-            renderEditorTabs();
-            showToast('Saved: ' + tab.name);
         }
 
         function openFilesInTabs(files) {
@@ -3010,7 +3587,7 @@
                 var opened = [];
                 results.forEach(function (result) {
                     if (!result) return;
-                    opened.push(addEditorTab(result.name, result.content));
+                    opened.push(addEditorTab(result.name, result.content, null, true));
                 });
                 if (opened.length > 0 && failures.length > 0) {
                     activateEditorTab(opened[opened.length - 1]);
@@ -3045,12 +3622,45 @@
             });
         }
 
-        document.addEventListener('DOMContentLoaded', function () {
+        document.addEventListener('DOMContentLoaded', async function () {
+            var restoredSession = false;
+            var sessionError = null;
+            try {
+                restoredSession = restoreEditorSession(await readEditorSession());
+            } catch (err) {
+                sessionError = err;
+                if (editorSessionDB) editorSessionDB.close();
+                editorSessionDB = null;
+            }
             if (window.lucide) lucide.createIcons();
 
             // File operations
             document.getElementById('btn-open-file').addEventListener('click', openFile);
-            document.getElementById('btn-save-file').addEventListener('click', saveFile);
+            document.getElementById('btn-save-file').addEventListener('click', function () { saveFile(false); });
+            var saveMenuButton = document.getElementById('btn-save-menu');
+            var saveMenu = document.getElementById('save-menu');
+            function setSaveMenuOpen(open) {
+                saveMenu.classList.toggle('hidden', !open);
+                saveMenuButton.setAttribute('aria-expanded', String(open));
+            }
+            saveMenuButton.addEventListener('click', function () {
+                var open = saveMenu.classList.contains('hidden');
+                setSaveMenuOpen(open);
+                if (open) document.getElementById('btn-save-as').focus();
+            });
+            document.getElementById('btn-save-as').addEventListener('click', function () {
+                setSaveMenuOpen(false);
+                saveFile(true);
+            });
+            document.addEventListener('click', function (e) {
+                if (!document.getElementById('save-controls').contains(e.target)) setSaveMenuOpen(false);
+            });
+            document.addEventListener('keydown', function (e) {
+                if (e.key === 'Escape' && !saveMenu.classList.contains('hidden')) {
+                    setSaveMenuOpen(false);
+                    saveMenuButton.focus();
+                }
+            });
 
             document.getElementById('btn-new-tab').addEventListener('click', createNewEditorTab);
 
@@ -3091,13 +3701,19 @@
 
             // Keyboard shortcuts for file operations
             document.addEventListener('keydown', function (e) {
-                if ((e.ctrlKey || e.metaKey) && e.key === 'o') {
+                if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'o' && !e.shiftKey) {
                     e.preventDefault();
                     openFile();
                 }
-                if ((e.ctrlKey || e.metaKey) && e.key === 's') {
+                if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
                     e.preventDefault();
-                    saveFile();
+                    saveFile(e.shiftKey);
+                }
+            });
+            window.addEventListener('beforeunload', function (e) {
+                if (editorTabs.some(function (tab) { return tab.content !== tab.savedContent; })) {
+                    e.preventDefault();
+                    e.returnValue = '';
                 }
             });
 
@@ -3106,8 +3722,22 @@
             ta.addEventListener('input', onCodeChanged);
             ta.addEventListener('click', updateCursorPos);
             ta.addEventListener('keyup', updateCursorPos);
+            ta.addEventListener('select', updateCommentButton);
+            ta.addEventListener('keyup', updateCommentButton);
+            ta.addEventListener('mouseup', updateCommentButton);
+            ta.addEventListener('blur', function () { setTimeout(updateCommentButton, 0); });
+            document.addEventListener('selectionchange', updateCommentButton);
+            document.getElementById('editor-scroll-container').addEventListener('scroll', updateCommentButton);
+            window.addEventListener('resize', updateCommentButton);
+            var commentButton = document.getElementById('btn-comment-selection');
+            commentButton.addEventListener('pointerdown', function (e) { e.preventDefault(); });
+            commentButton.addEventListener('click', function () { commentSelectedLines(ta); });
+            commentButton.addEventListener('blur', function () { setTimeout(updateCommentButton, 0); });
             ta.addEventListener('keydown', function (e) {
-                if (e.key === 'Tab') {
+                if (e.altKey && !e.ctrlKey && !e.metaKey && e.key.toLowerCase() === 'c') {
+                    e.preventDefault();
+                    commentSelectedLines(ta);
+                } else if (e.key === 'Tab') {
                     e.preventDefault();
                     var start = ta.selectionStart;
                     var end = ta.selectionEnd;
@@ -3135,20 +3765,88 @@
                     document.getElementById('panel-rom').classList.toggle('hidden', tab !== 'rom');
 
                     var legend = document.getElementById('mem-tab-legend');
-                    if (tab === 'ram') legend.textContent = 'Click any byte to edit • 00H–1FH Banks | 20H–2FH Bit-Addr | 30H–7FH Scratchpad';
+                    if (tab === 'ram') legend.textContent = 'Click a byte to edit; drag to select multiple • 00H–1FH Banks | 20H–2FH Bit-Addr | 30H–7FH Scratchpad';
                     else if (tab === 'sfr') legend.textContent = 'Click any SFR card to edit its 8-bit value & individual bits';
                     else legend.textContent = 'Assembled 8051 Code ROM • Highlighted row = Current PC';
                 });
             });
 
+            var ramGrid = document.getElementById('ram-grid');
+            ramGrid.addEventListener('pointerdown', function (e) {
+                var cell = e.target.closest('[data-ram-addr]');
+                if (!cell || !e.isPrimary || e.button !== 0) return;
+                closeRamBatchEditor();
+                ramDrag = { pointerId: e.pointerId, start: Number(cell.dataset.ramAddr), end: Number(cell.dataset.ramAddr) };
+            });
+            document.addEventListener('pointermove', function (e) {
+                if (!ramDrag || e.pointerId !== ramDrag.pointerId) return;
+                var target = document.elementFromPoint(e.clientX, e.clientY);
+                var cell = target && target.closest('[data-ram-addr]');
+                if (!cell || !ramGrid.contains(cell)) return;
+                var end = Number(cell.dataset.ramAddr);
+                if (end === ramDrag.end) return;
+                ramDrag.end = end;
+                ramSelection = selectRamRectangle(ramDrag.start, end);
+                highlightRamSelection();
+            });
+            document.addEventListener('pointerup', function (e) {
+                if (!ramDrag || e.pointerId !== ramDrag.pointerId) return;
+                var multiple = ramSelection.length > 1;
+                ramDrag = null;
+                if (multiple) {
+                    suppressRamClick = true;
+                    setTimeout(function () { suppressRamClick = false; }, 0);
+                    openRamBatchEditor();
+                } else {
+                    ramSelection = [];
+                    highlightRamSelection();
+                }
+            });
+            document.addEventListener('pointercancel', function (e) {
+                if (!ramDrag || e.pointerId !== ramDrag.pointerId) return;
+                ramDrag = null;
+                ramSelection = [];
+                highlightRamSelection();
+            });
+            document.addEventListener('click', function (e) {
+                if (suppressRamClick) {
+                    suppressRamClick = false;
+                    e.stopImmediatePropagation();
+                    e.preventDefault();
+                }
+            }, true);
+            document.getElementById('ram-batch-editor').addEventListener('click', function (e) {
+                e.stopPropagation();
+            });
+            document.getElementById('ram-batch-apply').addEventListener('click', applyRamBatch);
+            document.getElementById('ram-batch-cancel').addEventListener('click', closeRamBatchEditor);
+            document.getElementById('ram-batch-editor').addEventListener('keydown', function (e) {
+                if (e.key === 'Escape') closeRamBatchEditor();
+            });
+
             // Byte editor popover events
             document.getElementById('byte-pop-hex').addEventListener('input', function (e) {
-                var clean = e.target.value.replace(/[^0-9a-fA-F]/g, '').slice(0, 2);
-                if (clean.length > 0) setEditedByteValue(parseInt(clean, 16));
+                if (/^[0-9a-fA-F]{1,2}$/.test(e.target.value)) {
+                    setEditedByteValue(parseInt(e.target.value, 16), 'hex');
+                } else {
+                    showByteInputError(e.target, 'Enter a hexadecimal value from 00 to FF.');
+                }
             });
             document.getElementById('byte-pop-dec').addEventListener('input', function (e) {
-                var n = parseInt(e.target.value, 10);
-                if (!isNaN(n) && n >= 0 && n <= 255) setEditedByteValue(n);
+                var value = e.target.value;
+                if (/^\d+$/.test(value) && Number(value) <= 255) {
+                    setEditedByteValue(Number(value), 'dec');
+                } else {
+                    showByteInputError(e.target, 'Enter a whole number from 0 to 255.');
+                }
+            });
+            ['byte-pop-hex', 'byte-pop-dec'].forEach(function (id) {
+                document.getElementById(id).addEventListener('blur', function (e) {
+                    if (e.target.getAttribute('aria-invalid') === 'true') {
+                        showToast('Invalid byte value; restored the last valid value.');
+                    }
+                    syncByteEditorUI();
+                });
             });
             document.getElementById('byte-pop-dec1').addEventListener('click', function () {
                 setEditedByteValue(getEditedByteValue() - 1);
@@ -3165,6 +3863,7 @@
             });
             document.addEventListener('click', function () {
                 if (byteEditState.open) closeByteEditor();
+                if (!document.getElementById('ram-batch-editor').classList.contains('hidden')) closeRamBatchEditor();
             });
 
             // Architecture (?) popover delegation
@@ -3211,7 +3910,12 @@
 
             // Initial render
             renderISACategories();
-            loadPreset('led_chaser');
+            if (restoredSession) {
+                resetCPU();
+                activateEditorTab(activeEditorTabId);
+            } else {
+                loadPreset('led_chaser');
+            }
 
             // ----------------------------------------------------------------
             // 16. TOUCH + POINTER DRAGGABLE SPLITTERS & COLLAPSIBLE LINTER
@@ -3281,9 +3985,26 @@
                     updateChevron();
                 }
 
+                var previousProblems = Object.create(null);
+                updateLinterForDiagnostics = function (diagnostics) {
+                    var currentProblems = Object.create(null);
+                    var hasNewProblem = false;
+                    diagnostics.forEach(function (diagnostic) {
+                        var key = diagnostic.line + ':' + diagnostic.severity;
+                        currentProblems[key] = (currentProblems[key] || 0) + 1;
+                        if (currentProblems[key] > (previousProblems[key] || 0)) hasNewProblem = true;
+                    });
+                    previousProblems = currentProblems;
+                    if (hasNewProblem) {
+                        applyLinterHeight(COLLAPSED_LINTER_H);
+                        var output = document.getElementById('linter-output');
+                        applyLinterHeight(Math.min(200, linterHeader.offsetHeight + output.scrollHeight));
+                    }
+                };
+
                 // Toggle collapse / expand on Linter header click
                 linterHeader.addEventListener('click', function (e) {
-                    if (e.target.closest('.arch-help-btn')) return;
+                    if (e.target.closest('.arch-help-btn, #preset-select, label[for="preset-select"]')) return;
                     if (savedLinterH <= COLLAPSED_LINTER_H + 8) {
                         applyLinterHeight(EXPANDED_LINTER_H);
                     } else {
@@ -3397,7 +4118,12 @@
 
                 applyLeftWidth(savedRatio);
                 applyLinterHeight(savedLinterH);
+                updateLinterForDiagnostics(cpu.assembled.diagnostics);
             })();
+            document.getElementById('app-header').inert = false;
+            document.getElementById('workspace-main').inert = false;
+            document.getElementById('session-loading').classList.add('hidden');
+            if (sessionError) reportEditorSessionError(sessionError);
         });
     })();
     </script>

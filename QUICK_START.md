@@ -8,11 +8,12 @@ Your 8051 Assembly Simulator now has full file management capabilities!
 
 ### File Operations
 - **Open File** - Load `.asm`, `.s`, or `.txt` files from your computer
-- **Save File** - Download your code as `program.asm`
+- **Save File** - Save the active tab; use the arrow next to Save for Save As
 
 ### Keyboard Shortcuts (NEW!)
 - **Ctrl+O** (or **Cmd+O** on Mac) → Open File
 - **Ctrl+S** (or **Cmd+S** on Mac) → Save File
+- **Ctrl+Shift+S** (or **Cmd+Shift+S** on Mac) → Save As
 
 ## 🎯 How to Get Started
 
@@ -30,8 +31,10 @@ Your 8051 Assembly Simulator now has full file management capabilities!
 ### Saving Your Work
 1. Click the **Save** button (💾 save icon) in the toolbar
    - OR press `Ctrl+S` (Windows/Linux) or `Cmd+S` (Mac)
-2. File downloads as `program.asm`
-3. Rename it as needed!
+2. Select a location if prompted. Later saves use the same file when your
+   browser supports the File System Access API.
+3. Use the arrow next to Save for **Save As**. Unsupported browsers download a
+   copy instead and cannot overwrite the original file directly.
 
 ## 📊 What Was Modified
 
@@ -43,8 +46,8 @@ Your 8051 Assembly Simulator now has full file management capabilities!
 │   ├── Added hidden file input element
 │   └── Added hidden download link element
 ├── JavaScript Functions
-│   ├── openFile() - Triggers file dialog
-│   ├── saveFile() - Downloads code as file
+│   ├── openFile() - Opens a file picker
+│   ├── saveFile() - Saves to a selected file or downloads a copy
 │   ├── File input handler - Loads and processes files
 │   └── Keyboard shortcuts - Global Ctrl+O/S and Cmd+O/S
 └── Styling

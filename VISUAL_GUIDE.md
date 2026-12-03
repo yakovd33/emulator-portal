@@ -7,7 +7,7 @@
 │                   8051 Studio - Top Toolbar                      │
 ├─────────────────────────────────────────────────────────────────┤
 │                                                                   │
-│  [CPU Icon] 8051 Studio  [Preset ▼]  [Step] [Run] [Reset]      │
+│  [CPU Icon] 8051 Studio  [Step] [Run] [Reset]                  │
 │                                                                   │
 │                      [Gauge] [Speed Slider] [—]                  │
 │                                                                   │
@@ -16,6 +16,9 @@
 │                                                                   │
 └─────────────────────────────────────────────────────────────────┘
 ```
+
+The preset selector is in the error console header at the bottom of the
+editor, alongside the diagnostics.
 
 ## Button Styling
 
@@ -131,20 +134,13 @@ User clicks [Save] button
            ↓
        saveFile()
            ↓
-  Get textarea content
+ Write to the tab's file
            ↓
-   Create Blob object
-           ↓
-Create download URL
-           ↓
-Trigger download link
-           ↓
-Browser download dialog
-           ↓
-  User saves file
-           ↓
- Toast confirms save
+Browser may request permission
 ```
+
+For a new file or **Save As**, a supported browser prompts for a destination.
+Browsers without file-system access download a copy instead.
 
 ### Keyboard Shortcut
 
@@ -174,19 +170,20 @@ User presses Ctrl+S (or Cmd+S)
 │   ├── CPU Logo
 │   ├── 8051 Studio Title
 │   └── MCS-51 Badge
-├── Preset Selector
-│   └── <select>
 ├── Execution Controls
 │   ├── [Step] Button
 │   ├── [Run] Button
 │   ├── [Reset] Button
-│   ├── Speed Slider
-│   ├── Divider
-│   ├── [Open] Button ◄— NEW
-│   ├── [Save] Button ◄— NEW
+│   └── Speed Slider
+├── File and Reference Controls
+│   ├── [Open] Button
+│   ├── [Save] Button
 │   ├── Divider
 │   └── [ISA Guide] Button
-└── Hidden Elements
+<main>
+└── Error Console Header
+    └── Preset Selector
+Hidden Elements
     ├── <input type="file"> #file-input-open
     └── <a> #file-download-link
 ```
