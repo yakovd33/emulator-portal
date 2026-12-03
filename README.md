@@ -8,6 +8,15 @@ known, add absolute canonical URLs for both pages and publish a sitemap with
 their production URLs; submit it to your search engine webmaster tools. Use
 one preferred domain and redirect alternate domains to it.
 
+## Web Analytics
+
+Both HTML pages include Vercel Web Analytics using the HTML integration; no
+npm package is required. Enable Web Analytics in the Vercel project dashboard
+and redeploy to serve the analytics script and collect page views. The script
+is provided by Vercel on deployed sites, not when opening the files locally.
+See [Vercel's analytics documentation](https://vercel.com/docs/analytics) for
+details about the data collected.
+
 ## Welcome! 👋
 
 Your 8051 MCS-51 Assembly Simulator has been enhanced with **professional file management capabilities**.
