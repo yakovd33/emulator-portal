@@ -4,12 +4,12 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
-const html = fs.readFileSync(path.join(__dirname, '../8051_studio_mcs_51_assembly_simulator.html'), 'utf8');
+const sourceText = fs.readFileSync(path.join(__dirname, '../assets/js/studio.js'), 'utf8');
 function section(start, end) {
-    const first = html.indexOf(start);
-    const last = html.indexOf(end, first);
+    const first = sourceText.indexOf(start);
+    const last = sourceText.indexOf(end, first);
     assert.ok(first !== -1 && last !== -1);
-    return html.slice(first, last);
+    return sourceText.slice(first, last);
 }
 const context = {
     cpu: { rom: new Uint8Array(65536) },

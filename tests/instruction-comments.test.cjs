@@ -4,12 +4,12 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
-const html = fs.readFileSync(path.join(__dirname, '../8051_studio_mcs_51_assembly_simulator.html'), 'utf8');
-const start = html.indexOf('function describeCommentOperand(');
-const end = html.indexOf('function updateCommentButton()', start);
+const sourceText = fs.readFileSync(path.join(__dirname, '../assets/js/studio.js'), 'utf8');
+const start = sourceText.indexOf('function describeCommentOperand(');
+const end = sourceText.indexOf('function updateCommentButton()', start);
 assert.ok(start !== -1 && end !== -1);
-const countStart = html.indexOf('function getExpectedOperandCount(');
-const countEnd = html.indexOf('function opcodeSignatureByte(', countStart);
+const countStart = sourceText.indexOf('function getExpectedOperandCount(');
+const countEnd = sourceText.indexOf('function opcodeSignatureByte(', countStart);
 assert.ok(countStart !== -1 && countEnd !== -1);
 
 function run(value, selectionStart, selectionEnd) {
@@ -17,7 +17,7 @@ function run(value, selectionStart, selectionEnd) {
     let changes = 0;
     const context = { showToast: message => messages.push(message), onCodeChanged: () => changes++ };
     vm.createContext(context);
-    vm.runInContext(html.slice(countStart, countEnd) + html.slice(start, end), context);
+    vm.runInContext(sourceText.slice(countStart, countEnd) + sourceText.slice(start, end), context);
     const textarea = {
         value, selectionStart, selectionEnd, focus() {},
         setRangeText(replacement, from, to) { this.value = this.value.slice(0, from) + replacement + this.value.slice(to); }

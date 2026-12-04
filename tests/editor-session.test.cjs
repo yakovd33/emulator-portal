@@ -4,11 +4,11 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
-const html = fs.readFileSync(path.join(__dirname, '../8051_studio_mcs_51_assembly_simulator.html'), 'utf8');
-const start = html.indexOf('var editorSessionDB =');
-const end = html.indexOf('function getEditorTab(', start);
+const sourceText = fs.readFileSync(path.join(__dirname, '../assets/js/studio.js'), 'utf8');
+const start = sourceText.indexOf('var editorSessionDB =');
+const end = sourceText.indexOf('function getEditorTab(', start);
 assert.ok(start !== -1 && end !== -1);
-const source = html.slice(start, end);
+const source = sourceText.slice(start, end);
 
 function fakeDatabase() {
     return {

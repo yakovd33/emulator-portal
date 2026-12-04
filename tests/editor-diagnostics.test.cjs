@@ -4,11 +4,11 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
-const html = fs.readFileSync(path.join(__dirname, '../8051_studio_mcs_51_assembly_simulator.html'), 'utf8');
+const sourceText = fs.readFileSync(path.join(__dirname, '../assets/js/studio.js'), 'utf8');
 
 test('errors appear beside their lines, are escaped, and disappear when fixed', () => {
-    const start = html.indexOf('function renderEditorAndHighlight()');
-    const end = html.indexOf('function renderEditorLineBackgrounds()', start);
+    const start = sourceText.indexOf('function renderEditorAndHighlight()');
+    const end = sourceText.indexOf('function renderEditorLineBackgrounds()', start);
     assert.ok(start !== -1 && end !== -1);
     function element() {
         return { style: {}, innerHTML: '', textContent: '', children: [], attrs: {},
@@ -31,7 +31,7 @@ test('errors appear beside their lines, are escaped, and disappear when fixed', 
         renderEditorLineBackgrounds() {}
     };
     vm.createContext(context);
-    vm.runInContext(html.slice(start, end), context);
+    vm.runInContext(sourceText.slice(start, end), context);
     context.renderEditorAndHighlight();
     assert.match(pre.innerHTML, /BAD X<span[^>]*>  × Unknown &lt;BAD&gt; \| Another error<\/span>/);
     assert.doesNotMatch(pre.innerHTML, /Warning only/);
@@ -44,7 +44,7 @@ test('errors appear beside their lines, are escaped, and disappear when fixed', 
 });
 
 test('leaving warns only when some tab has unsaved changes', () => {
-    const match = html.match(/window\.addEventListener\('beforeunload', function \(e\) \{([\s\S]*?)\n            \}\);/);
+    const match = sourceText.match(/window\.addEventListener\('beforeunload', function \(e\) \{([\s\S]*?)\n\s*\}\);/);
     assert.ok(match);
     const tabs = [{ content: 'saved', savedContent: 'saved' }, { content: 'edit', savedContent: 'original' }];
     const context = { editorTabs: tabs };
@@ -62,8 +62,8 @@ test('leaving warns only when some tab has unsaved changes', () => {
 });
 
 test('new diagnostics automatically open the panel to fit, capped at 200px', () => {
-    const start = html.indexOf('var previousProblems = Object.create(null);');
-    const end = html.indexOf('// Toggle collapse / expand on Linter header click', start);
+    const start = sourceText.indexOf('var previousProblems = Object.create(null);');
+    const end = sourceText.indexOf('// Toggle collapse / expand on Linter header click', start);
     assert.ok(start !== -1 && end !== -1);
     const heights = [];
     const output = { scrollHeight: 45 };
@@ -74,7 +74,7 @@ test('new diagnostics automatically open the panel to fit, capped at 200px', () 
         applyLinterHeight: height => heights.push(height)
     };
     vm.createContext(context);
-    vm.runInContext(html.slice(start, end), context);
+    vm.runInContext(sourceText.slice(start, end), context);
     context.updateLinterForDiagnostics([{ line: 1, severity: 'warning' }]);
     assert.deepEqual(heights, [36, 81]);
     heights.length = 0;

@@ -4,9 +4,9 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
-const html = fs.readFileSync(path.join(__dirname, '../8051_studio_mcs_51_assembly_simulator.html'), 'utf8');
-const start = html.indexOf('function renderRAMGrid()');
-const end = html.indexOf('function renderSFRGrid()', start);
+const sourceText = fs.readFileSync(path.join(__dirname, '../assets/js/studio.js'), 'utf8');
+const start = sourceText.indexOf('function renderRAMGrid()');
+const end = sourceText.indexOf('function renderSFRGrid()', start);
 assert.ok(start !== -1 && end !== -1);
 
 function element() {
@@ -40,7 +40,7 @@ test('RAM cells remain in place across execution renders while their data update
         openByteEditor: (...args) => { opened = args; }
     };
     vm.createContext(context);
-    vm.runInContext(html.slice(start, end), context);
+    vm.runInContext(sourceText.slice(start, end), context);
     context.renderRAMGrid();
     const cells = grid.querySelectorAll();
     assert.equal(cells.length, 128);

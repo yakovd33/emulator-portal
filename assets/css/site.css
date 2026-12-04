@@ -1,0 +1,13 @@
+/* Custom sleek scrollbars */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: var(--scrollbar-track, #0b1120); }
+::-webkit-scrollbar-thumb { background: var(--scrollbar-thumb, #1e293b); border-radius: 9999px; }
+::-webkit-scrollbar-thumb:hover { background: var(--scrollbar-hover, #334155); }
+
+/* Subtle engineering circuit grid background */
+.bg-grid-pattern {
+    background-image:
+        linear-gradient(to right, rgba(30, 41, 59, 0.35) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(30, 41, 59, 0.35) 1px, transparent 1px);
+    background-size: 32px 32px;
+}

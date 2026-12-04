@@ -4,11 +4,11 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
-const html = fs.readFileSync(path.join(__dirname, '../8051_studio_mcs_51_assembly_simulator.html'), 'utf8');
-const start = html.indexOf('var FILE_PICKER_TYPES =');
-const end = html.indexOf('function openFilesInTabs(', start);
+const sourceText = fs.readFileSync(path.join(__dirname, '../assets/js/studio.js'), 'utf8');
+const start = sourceText.indexOf('var FILE_PICKER_TYPES =');
+const end = sourceText.indexOf('function openFilesInTabs(', start);
 assert.ok(start !== -1 && end !== -1);
-const fileOperations = html.slice(start, end);
+const fileOperations = sourceText.slice(start, end);
 
 function setup() {
     const tabs = [];
@@ -185,7 +185,7 @@ test('ordinary save skips a clean file but Save As remains available', async () 
 });
 
 test('save button follows the active tab and in-progress saves', () => {
-    const source = html.slice(html.indexOf('function renderEditorTabs()'), html.indexOf('function addEditorTab('));
+    const source = sourceText.slice(sourceText.indexOf('function renderEditorTabs()'), sourceText.indexOf('function addEditorTab('));
     function element() {
         return { classList: { add() {} }, setAttribute() {}, appendChild() {}, addEventListener() {} };
     }

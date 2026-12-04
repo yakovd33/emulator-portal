@@ -1,16 +1,62 @@
-# 8051 Studio Assembly Simulator - File Operations
+# SiliconBench
+
+## Running the project
+
+Use Node.js 20.9 or newer. Install the locked dependencies with `npm ci`,
+then run `npm run dev` and open `http://localhost:3000`. For a production
+build, run `npm run build` followed by `npm start`. Run `npm test` for
+the simulator regression suite.
+
+The Next.js App Router serves the portal at `/` and the converter at
+`/converter`. The original `/index.html` and
+`/decimal_to_binary_converter.html` URLs also work. Append `?from=binary`
+to either converter URL to open binary-to-decimal mode.
+Four additional converters are available at `/converter/binary-to-hexadecimal`,
+`/converter/hexadecimal-to-binary`, `/converter/hexadecimal-to-decimal`, and
+`/converter/decimal-to-hexadecimal`. They support signed values, fractional
+and repeating digits, direction swapping, and exact integer arithmetic.
+The tool directory also links to ten additional pages for octal, BCD,
+Excess-3/Aiken and Gray codes, ASCII, URL encoding, RGB565, hex dumps,
+storage units, and transfer rates. Calculations run locally in the browser.
+Additional tools cover arbitrary integer bases, signed representations,
+parity, RGB888, capacitor markings, resistor and capacitor networks,
+RC filters, and single-LED resistor sizing.
+The directory also includes RL and LC calculations, 555 timers, op-amp
+gain, ideal ADC/DAC calculations, sampling aliases, dBm conversion, and
+battery runtime estimates. Each tool documents its assumptions.
+
+The simulator is a standalone HTML page. Both the development and production
+build commands copy it and its existing assets into `public/` so its original
+URL and relative paths work. Edit its source files in the project root and
+`assets/`. Run `node scripts/prepare-studio.mjs` to refresh the served
+copy if you edit those files while the dev server is running.
+
+Portal and converter components live in `app/` and `components/`. The
+typed catalog and directory data and number conversion logic live in `lib/`.
+The homepage is composed in `app/page.tsx`. Its catalog, filters, preview,
+and shared state use React components in `components/portal/`. Run
+`npm run typecheck` for strict TypeScript checks.
+
+## Deploying to Vercel
+
+Run `npm run deploy` for a preview deployment or `npm run deploy:prod` to
+deploy to production. These scripts use the installed Vercel CLI. On another
+machine, install it with `npm install -g vercel` and sign in with `vercel login`.
+On a fresh checkout, run `npm ci` and then
+`npm run vercel:link` to connect this directory to `eropa/emulator-portal`.
+The link is stored locally in `.vercel/`. Vercel runs `npm run build`,
+including the step that prepares the standalone simulator.
 
 ## Search and deployment
 
-The portal (`index.html`) links to the 8051 simulator and both pages include
-search and social-sharing descriptions. Once the public production domain is
-known, add absolute canonical URLs for both pages and publish a sitemap with
-their production URLs; submit it to your search engine webmaster tools. Use
-one preferred domain and redirect alternate domains to it.
+The portal, converter, and simulator include search and social-sharing descriptions.
+Once the production domain is known, add absolute canonical URLs and publish a
+sitemap with the production URLs. Use one preferred domain and redirect alternate
+domains to it.
 
 ## Web Analytics
 
-Both HTML pages include Vercel Web Analytics using the HTML integration; no
+The pages include Vercel Web Analytics using the HTML integration; no
 npm package is required. Enable Web Analytics in the Vercel project dashboard
 and redeploy to serve the analytics script and collect page views. The script
 is provided by Vercel on deployed sites, not when opening the files locally.

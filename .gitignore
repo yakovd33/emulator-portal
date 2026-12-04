@@ -1,2 +1,13 @@
 .DS_Store
 *recovery-codes*
+
+node_modules/
+.next/
+/public/8051_studio_mcs_51_assembly_simulator.html
+/public/assets/
+
+*.tsbuildinfo
+next-env.d.ts
+
+.vercel/
+.env*
