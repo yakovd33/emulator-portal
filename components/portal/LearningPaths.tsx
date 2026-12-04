@@ -7,7 +7,7 @@ export default function LearningPaths() {
     const { selectTrack } = usePortal();
 
     return (
-        <section id="tracks" className="max-w-[1440px] mx-auto px-4 sm:px-6 py-8 border-t border-slate-800/80">
+        <section id="tracks" className="max-w-[1440px] mx-auto px-4 sm:px-6 py-8 border-t border-slate-800/80 scroll-mt-16">
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 mb-5">
                 <div>
                     <span className="text-[11px] font-mono uppercase tracking-wider text-sky-400">Guided Curricula</span>

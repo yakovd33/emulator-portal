@@ -186,7 +186,7 @@ export default function EmulatorLc3() {
     const memRows = Array.from({ length: 24 }, (_, idx) => (memStart + idx) & 0xffff);
 
     return (
-        <div className="min-h-screen flex flex-col bg-slate-950 text-slate-100">
+        <div className="min-h-[100dvh] lg:h-[100dvh] w-full overflow-x-hidden lg:overflow-hidden flex flex-col bg-slate-950 text-slate-100">
             {/* Top Bar */}
             <header className="shrink-0 border-b border-slate-800 bg-slate-900/90 backdrop-blur px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
@@ -291,7 +291,7 @@ export default function EmulatorLc3() {
 
             <main className="flex-1 grid grid-cols-1 lg:grid-cols-12 min-h-0">
                 {/* Left: LC-3 Assembly Editor */}
-                <section className="lg:col-span-5 border-b lg:border-b-0 lg:border-r border-slate-800 flex flex-col min-h-[420px]">
+                <section className="lg:col-span-5 border-b lg:border-b-0 lg:border-r border-slate-800 flex flex-col min-h-[420px] lg:min-h-0 lg:h-full">
                     <CodeEditor
                         code={code}
                         onChange={setCode}
@@ -309,11 +309,12 @@ export default function EmulatorLc3() {
                         regPattern={REG_RE_LC3}
                         opcodePattern={OP_RE_LC3}
                         directivePattern={DIR_RE_LC3}
+                        className="w-full flex-1 flex flex-col min-h-0 bg-[#0b1120]"
                     />
                 </section>
 
                 {/* Right: 16-bit Binary Decoder, Registers, Console & x3000 Memory */}
-                <section className="lg:col-span-7 p-4 overflow-y-auto space-y-4">
+                <section className="lg:col-span-7 p-4 lg:min-h-0 lg:h-full overflow-y-auto space-y-4">
                     {/* 16-bit Binary Instruction Decoder */}
                     <div className="rounded-xl bg-slate-900/80 border border-slate-800 p-3.5 space-y-2.5">
                         <div className="flex flex-wrap items-center justify-between gap-2">

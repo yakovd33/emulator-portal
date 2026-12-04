@@ -179,7 +179,7 @@ export default function EmulatorArmM0() {
     const activeLine = currentInst ? currentInst.line : null;
 
     return (
-        <div className="min-h-screen flex flex-col bg-slate-950 text-slate-100">
+        <div className="min-h-[100dvh] lg:h-[100dvh] w-full overflow-x-hidden lg:overflow-hidden flex flex-col bg-slate-950 text-slate-100">
             {/* Top Bar */}
             <header className="shrink-0 border-b border-slate-800 bg-slate-900/90 backdrop-blur px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
@@ -286,7 +286,7 @@ export default function EmulatorArmM0() {
             {/* Main Split Workspace */}
             <main className="flex-1 grid grid-cols-1 lg:grid-cols-12 min-h-0">
                 {/* Left: ARM Thumb Assembly Editor */}
-                <section className="lg:col-span-5 xl:col-span-5 border-b lg:border-b-0 lg:border-r border-slate-800 flex flex-col min-h-[420px]">
+                <section className="lg:col-span-5 xl:col-span-5 border-b lg:border-b-0 lg:border-r border-slate-800 flex flex-col min-h-[420px] lg:min-h-0 lg:h-full">
                     <CodeEditor
                         code={code}
                         onChange={setCode}
@@ -304,11 +304,12 @@ export default function EmulatorArmM0() {
                         regPattern={REG_RE_ARM}
                         opcodePattern={OP_RE_ARM}
                         directivePattern={DIR_RE_ARM}
+                        className="w-full flex-1 flex flex-col min-h-0 bg-[#0b1120]"
                     />
                 </section>
 
                 {/* Right: Registers, APSR, Thumb Decoder, Peripherals & SRAM */}
-                <section className="lg:col-span-7 xl:col-span-7 p-4 overflow-y-auto space-y-4">
+                <section className="lg:col-span-7 xl:col-span-7 p-4 lg:min-h-0 lg:h-full overflow-y-auto space-y-4">
                     {/* Thumb-2 Decoder Banner + Status */}
                     <div className="rounded-xl bg-slate-900/80 border border-slate-800 p-3 flex flex-wrap items-center justify-between gap-3">
                         <div className="flex items-center gap-3">

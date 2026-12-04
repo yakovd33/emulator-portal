@@ -22,7 +22,7 @@ export default function PortalPage() {
             <PortalHeader />
             <Hero />
             <TopAdvertisement />
-            <main id="catalog" className="max-w-[1440px] mx-auto px-4 sm:px-6 py-6">
+            <main id="catalog" className="max-w-[1440px] mx-auto px-4 sm:px-6 py-6 scroll-mt-16">
                 <div className="flex flex-col lg:flex-row gap-6 items-start">
                     <SimulatorCatalog />
                     <CatalogSidebar />

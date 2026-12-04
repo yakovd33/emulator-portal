@@ -18,6 +18,8 @@ and repeating digits, direction swapping, and exact integer arithmetic.
 The tool directory also links to ten additional pages for octal, BCD,
 Excess-3/Aiken and Gray codes, ASCII, URL encoding, RGB565, hex dumps,
 storage units, and transfer rates. Calculations run locally in the browser.
+The engineering blog at `/blog` contains ten practical guides to
+microcontrollers, assembly, processor architecture, number systems, and logic.
 Additional tools cover arbitrary integer bases, signed representations,
 parity, RGB888, capacitor markings, resistor and capacitor networks,
 RC filters, and single-LED resistor sizing.
@@ -50,9 +52,11 @@ including the step that prepares the standalone simulator.
 ## Search and deployment
 
 The portal, converter, and simulator include search and social-sharing descriptions.
-Once the production domain is known, add absolute canonical URLs and publish a
-sitemap with the production URLs. Use one preferred domain and redirect alternate
-domains to it.
+Blog articles have individual titles, descriptions, canonical URLs, and structured
+data. The generated `/sitemap.xml` includes the blog routes when
+`NEXT_PUBLIC_SITE_URL` is set to the preferred production origin (for example,
+`https://example.com`); Vercel's production project URL is used when available.
+Use one preferred domain and redirect alternate domains to it.
 
 ## Web Analytics
 

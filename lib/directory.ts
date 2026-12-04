@@ -1,6 +1,18 @@
+import { networkingPages, developerPages } from './web-tool-pages';
+
 interface DirectoryGroup {
     name: string;
     sections: { name: string; tools: { name: string; href?: string }[] }[];
+}
+
+export function searchDirectory(query: string) {
+    const needle = query.trim().toLowerCase();
+    if (!needle) return [];
+    return directory.flatMap(group => group.sections.flatMap(section =>
+        section.tools.filter(tool =>
+            `${tool.name} ${section.name} ${group.name}`.toLowerCase().includes(needle)
+        ).map(tool => ({ ...tool, group: group.name, section: section.name }))
+    ));
 }
 
 export const directory: DirectoryGroup[] = [
@@ -54,34 +66,34 @@ export const directory: DirectoryGroup[] = [
             {
                 name: "Microcontroller Timers & Clocks",
                 tools: [
-                    { name: "8051 Timer (THx/TLx) Reload Calculator" },
-                    { name: "STM32 Timer Prescaler (PSC) & Auto-Reload (ARR) Calculator" },
-                    { name: "AVR Timer/Counter OCR Calculator" },
-                    { name: "ESP32 LEDC PWM Frequency/Resolution Calculator" },
-                    { name: "PLL Clock Tree Multiplier/Divider Calculator" },
-                    { name: "Watchdog Timer (WDT) Timeout Calculator" }
+                    { name: "8051 Timer (THx/TLx) Reload Calculator", href: "/tools/8051-timer-reload" },
+                    { name: "STM32 Timer Prescaler (PSC) & Auto-Reload (ARR) Calculator", href: "/tools/stm32-timer" },
+                    { name: "AVR Timer/Counter OCR Calculator", href: "/tools/avr-timer-ocr" },
+                    { name: "ESP32 LEDC PWM Frequency/Resolution Calculator", href: "/tools/esp32-ledc" },
+                    { name: "PLL Clock Tree Multiplier/Divider Calculator", href: "/tools/pll-clock-tree" },
+                    { name: "Watchdog Timer (WDT) Timeout Calculator", href: "/tools/watchdog-timeout" }
                 ]
             },
             {
                 name: "Communication & Baud Rate Calculators",
                 tools: [
-                    { name: "UART Baud Rate & Error % Calculator (UBRR / BRR)" },
-                    { name: "CAN Bus Bit Timing & Sample Point Calculator" },
-                    { name: "I²C Pull-Up Resistor Min/Max Calculator" },
-                    { name: "SPI Clock Divider Calculator" },
-                    { name: "USB Full/High-Speed Descriptor & Endpoint Bandwidth Calculator" },
-                    { name: "Modbus RTU Frame & Inter-Frame Delay Calculator" }
+                    { name: "UART Baud Rate & Error % Calculator (UBRR / BRR)", href: "/tools/uart-baud-rate" },
+                    { name: "CAN Bus Bit Timing & Sample Point Calculator", href: "/tools/can-bit-timing" },
+                    { name: "I²C Pull-Up Resistor Min/Max Calculator", href: "/tools/i2c-pullup" },
+                    { name: "SPI Clock Divider Calculator", href: "/tools/spi-divider" },
+                    { name: "USB Full/High-Speed Descriptor & Endpoint Bandwidth Calculator", href: "/tools/usb-endpoint" },
+                    { name: "Modbus RTU Frame & Inter-Frame Delay Calculator", href: "/tools/modbus-rtu-timing" }
                 ]
             },
             {
                 name: "Memory, Bitfields & Data Representation",
                 tools: [
-                    { name: "32-Bit Hardware Register & Bitmask (1 << n) Decoder" },
-                    { name: "C Struct Padding & Memory Alignment Calculator" },
-                    { name: "Endianness (Big vs. Little Endian) Byte-Swap Visualizer" },
-                    { name: "Stack & Heap RAM Usage Estimator" },
-                    { name: "Flash Memory Page/Sector Address Mapper" },
-                    { name: "Fixed-Point (Q15 / Q31) to Float Converter" }
+                    { name: "32-Bit Hardware Register & Bitmask (1 << n) Decoder", href: "/tools/register-bitmask" },
+                    { name: "C Struct Padding & Memory Alignment Calculator", href: "/tools/struct-layout" },
+                    { name: "Endianness (Big vs. Little Endian) Byte-Swap Visualizer", href: "/tools/endian-byte-swap" },
+                    { name: "Stack & Heap RAM Usage Estimator", href: "/tools/ram-budget" },
+                    { name: "Flash Memory Page/Sector Address Mapper", href: "/tools/flash-address-map" },
+                    { name: "Fixed-Point (Q15 / Q31) to Float Converter", href: "/tools/fixed-point" }
                 ]
             }
         ]
@@ -92,38 +104,38 @@ export const directory: DirectoryGroup[] = [
             {
                 name: "Boolean Algebra & Minimization",
                 tools: [
-                    { name: "2-Variable Karnaugh Map (K-Map) Solver" },
-                    { name: "3-Variable K-Map Solver" },
-                    { name: "4-Variable K-Map Solver" },
-                    { name: "5-Variable K-Map Solver" },
-                    { name: "Quine-McCluskey Tabular Minimizer" },
-                    { name: "Boolean Expression to Truth Table Generator" },
-                    { name: "Truth Table to SOP/POS Canonical Form Converter" },
-                    { name: "NAND-Only / NOR-Only Gate Converter" }
+                    { name: "2-Variable Karnaugh Map (K-Map) Solver", href: "/tools/kmap-2" },
+                    { name: "3-Variable K-Map Solver", href: "/tools/kmap-3" },
+                    { name: "4-Variable K-Map Solver", href: "/tools/kmap-4" },
+                    { name: "5-Variable K-Map Solver", href: "/tools/kmap-5" },
+                    { name: "Quine-McCluskey Tabular Minimizer", href: "/tools/quine-mccluskey" },
+                    { name: "Boolean Expression to Truth Table Generator", href: "/tools/boolean-truth-table" },
+                    { name: "Truth Table to SOP/POS Canonical Form Converter", href: "/tools/canonical-sop-pos" },
+                    { name: "NAND-Only / NOR-Only Gate Converter", href: "/tools/universal-gates" }
                 ]
             },
             {
                 name: "Number Systems & Binary Arithmetic",
                 tools: [
-                    { name: "8/16/32/64-Bit Signed/Unsigned Bit-Flipper" },
+                    { name: "8/16/32/64-Bit Signed/Unsigned Bit-Flipper", href: "/tools/bit-flipper" },
                     { name: "2’s Complement Calculator & Overflow Detector", href: "/tools/twos-complement" },
                     { name: "1’s Complement & Sign-Magnitude Calculator", href: "/tools/ones-complement" },
-                    { name: "IEEE-754 Half-Precision (16-bit) Float Visualizer" },
-                    { name: "IEEE-754 Single-Precision (32-bit) Float Visualizer" },
-                    { name: "IEEE-754 Double-Precision (64-bit) Float Visualizer" },
-                    { name: "Binary Addition/Subtraction/Multiplication Step-by-Step Calculator" },
-                    { name: "Booth’s Multiplication Algorithm Visualizer" },
-                    { name: "Non-Restoring Binary Division Visualizer" },
+                    { name: "IEEE-754 Half-Precision (16-bit) Float Visualizer", href: "/tools/float16" },
+                    { name: "IEEE-754 Single-Precision (32-bit) Float Visualizer", href: "/tools/float32" },
+                    { name: "IEEE-754 Double-Precision (64-bit) Float Visualizer", href: "/tools/float64" },
+                    { name: "Binary Addition/Subtraction/Multiplication Step-by-Step Calculator", href: "/tools/binary-arithmetic" },
+                    { name: "Booth’s Multiplication Algorithm Visualizer", href: "/tools/booth-multiply" },
+                    { name: "Non-Restoring Binary Division Visualizer", href: "/tools/nonrestoring-division" },
                     { name: "Gray Code to Binary Visualizer", href: "/tools/gray-code" }
                 ]
             },
             {
                 name: "Error Detection & Coding Theory",
                 tools: [
-                    { name: "Hamming Code ((7,4) & (15,11)) Encoder & Error Corrector" },
+                    { name: "Hamming Code ((7,4) & (15,11)) Encoder & Error Corrector", href: "/tools/hamming-code" },
                     { name: "Parity Bit (Even/Odd/LRC) Calculator", href: "/tools/parity-bit" },
-                    { name: "Fletcher-16 / Adler-32 Checksum Calculator" },
-                    { name: "Reed-Solomon & BCH Syndrome Basics Visualizer" }
+                    { name: "Fletcher-16 / Adler-32 Checksum Calculator", href: "/tools/fletcher-adler" },
+                    { name: "Reed-Solomon & BCH Syndrome Basics Visualizer", href: "/tools/rs-bch-syndromes" }
                 ]
             }
         ]
@@ -134,16 +146,16 @@ export const directory: DirectoryGroup[] = [
             {
                 name: "Passive Components & Filters",
                 tools: [
-                    { name: "4-Band Resistor Color Code Calculator" },
-                    { name: "5 & 6-Band Precision Resistor Calculator" },
-                    { name: "SMD Resistor Code (3-Digit, 4-Digit, EIA-96) Decoder" },
+                    { name: "4-Band Resistor Color Code Calculator", href: "/tools/resistor-four-band" },
+                    { name: "5 & 6-Band Precision Resistor Calculator", href: "/tools/resistor-precision" },
+                    { name: "SMD Resistor Code (3-Digit, 4-Digit, EIA-96) Decoder", href: "/tools/smd-resistor" },
                     { name: "Ceramic Capacitor Code (104, 472) Decoder", href: "/tools/capacitor-code" },
                     { name: "Series & Parallel Resistor Calculator", href: "/tools/resistor-network" },
                     { name: "Series & Parallel Capacitor Calculator", href: "/tools/capacitor-network" },
                     { name: "RC Low-Pass / High-Pass Filter Cutoff Calculator", href: "/tools/rc-filter" },
                     { name: "RL Filter Cutoff Calculator", href: "/tools/rl-filter" },
                     { name: "LC Resonant Tank Frequency Calculator", href: "/tools/lc-resonance" },
-                    { name: "Voltage Divider & Standard E12/E24 Resistor Matcher" }
+                    { name: "Voltage Divider & Standard E12/E24 Resistor Matcher", href: "/tools/voltage-divider" }
                 ]
             },
             {
@@ -152,11 +164,11 @@ export const directory: DirectoryGroup[] = [
                     { name: "555 Timer Astable (Oscillator) Calculator", href: "/tools/timer-astable" },
                     { name: "555 Timer Monostable (One-Shot) Calculator", href: "/tools/timer-monostable" },
                     { name: "Inverting & Non-Inverting Op-Amp Gain Calculator", href: "/tools/opamp-gain" },
-                    { name: "Differential & Instrumentation Amplifier Calculator" },
-                    { name: "LM317 Adjustable Voltage Regulator Calculator" },
-                    { name: "Zener Diode Shunt Regulator Calculator" },
+                    { name: "Differential & Instrumentation Amplifier Calculator", href: "/tools/differential-amplifier" },
+                    { name: "LM317 Adjustable Voltage Regulator Calculator", href: "/tools/lm317-regulator" },
+                    { name: "Zener Diode Shunt Regulator Calculator", href: "/tools/zener-regulator" },
                     { name: "LED Current-Limiting Resistor Calculator (Single LED)", href: "/tools/led-resistor" },
-                    { name: "LED Current-Limiting Resistor Calculator (Array)" }
+                    { name: "LED Current-Limiting Resistor Calculator (Array)", href: "/tools/led-array" }
                 ]
             },
             {
@@ -166,17 +178,17 @@ export const directory: DirectoryGroup[] = [
                     { name: "DAC R-2R Ladder Output Voltage Calculator", href: "/tools/dac-output" },
                     { name: "Nyquist Sampling Rate & Aliasing Frequency Calculator", href: "/tools/nyquist-aliasing" },
                     { name: "dBm to Watts / Volts RMS Converter", href: "/tools/dbm-converter" },
-                    { name: "Decibel (dB / dBV / dBu) Gain & Attenuation Calculator" }
+                    { name: "Decibel (dB / dBV / dBu) Gain & Attenuation Calculator", href: "/tools/decibel-gain" }
                 ]
             },
             {
                 name: "PCB Layout & Power",
                 tools: [
-                    { name: "IPC-2221 External/Internal PCB Trace Width Calculator" },
-                    { name: "PCB Via Current Capacity & Resistance Calculator" },
-                    { name: "Microstrip & Stripline Characteristic Impedance (Z₀) Calculator" },
+                    { name: "IPC-2221 External/Internal PCB Trace Width Calculator", href: "/tools/pcb-trace-width" },
+                    { name: "PCB Via Current Capacity & Resistance Calculator", href: "/tools/pcb-via" },
+                    { name: "Microstrip & Stripline Characteristic Impedance (Z₀) Calculator", href: "/tools/pcb-impedance" },
                     { name: "Battery Life & mAh Runtime Estimator", href: "/tools/battery-life" },
-                    { name: "Linear Regulator Thermal Dissipation & Heatsink Calculator" }
+                    { name: "Linear Regulator Thermal Dissipation & Heatsink Calculator", href: "/tools/regulator-thermal" }
                 ]
             }
         ]
@@ -279,24 +291,11 @@ export const directory: DirectoryGroup[] = [
         sections: [
             {
                 name: "IP & Subnetting",
-                tools: [
-                    { name: "IPv4 Subnet & CIDR Mask Calculator" },
-                    { name: "VLSM (Variable Length Subnet Mask) Planner" },
-                    { name: "IPv6 Address Compressor/Expander & Subnet Calculator" },
-                    { name: "IPv4 to Binary / Hex / Integer Converter" },
-                    { name: "MAC Address Vendor (OUI) & Bit-Format Converter" }
-                ]
+                tools: Object.entries(networkingPages).map(([slug, page]) => ({ name: page.title, href: `/tools/${slug}` }))
             },
             {
                 name: "Data Formats & Regex",
-                tools: [
-                    { name: "JSON Formatter, Validator & Minifier" },
-                    { name: "JSON to CSV / YAML / TypeScript Interface Converter" },
-                    { name: "Regular Expression (Regex) Live Tester & Explainer" },
-                    { name: "Cron Expression Parser & Next-Run Predictor" },
-                    { name: "Unix Epoch Timestamp & ISO-8601 Converter" },
-                    { name: "Diff / Text Comparison Checker" }
-                ]
+                tools: Object.entries(developerPages).map(([slug, page]) => ({ name: page.title, href: `/tools/${slug}` }))
             }
         ]
     }

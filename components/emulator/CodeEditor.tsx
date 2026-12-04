@@ -31,6 +31,7 @@ interface CodeEditorProps {
     regPattern: RegExp;
     opcodePattern: RegExp;
     directivePattern: RegExp;
+    className?: string;
 }
 
 function escapeHtml(text: string): string {
@@ -112,7 +113,8 @@ export default function CodeEditor({
     onSelectPreset,
     regPattern,
     opcodePattern,
-    directivePattern
+    directivePattern,
+    className
 }: CodeEditorProps) {
     const [cursor, setCursor] = useState({ line: 1, col: 1 });
     const [linterOpen, setLinterOpen] = useState(false);
@@ -166,17 +168,22 @@ export default function CodeEditor({
     }
 
     return (
-        <section className="w-full lg:w-[44%] h-[46%] lg:h-full shrink-0 flex flex-col min-h-0 border-b lg:border-b-0 lg:border-r border-slate-800 bg-[#0b1120]">
+        <section
+            className={
+                className ??
+                'w-full lg:w-[44%] h-[46%] lg:h-full shrink-0 flex flex-col min-h-0 border-b lg:border-b-0 lg:border-r border-slate-800 bg-[#0b1120]'
+            }
+        >
             {/* Editor Header */}
             <div className="shrink-0 bg-[#0f172a] border-b border-slate-800 px-3 py-1.5 flex items-center justify-between gap-2 text-xs">
                 <div className="flex items-center gap-2 min-w-0">
                     <span className="font-mono font-semibold text-slate-200 truncate">main.asm</span>
                     {errorCount === 0 ? (
-                        <span className="px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+                        <span className="px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 whitespace-nowrap shrink-0">
                             ✓ Ready
                         </span>
                     ) : (
-                        <span className="px-2 py-0.5 rounded-full text-[11px] font-medium bg-rose-500/15 text-rose-400 border border-rose-500/30">
+                        <span className="px-2 py-0.5 rounded-full text-[11px] font-medium bg-rose-500/15 text-rose-400 border border-rose-500/30 whitespace-nowrap shrink-0">
                             {errorCount} Error{errorCount === 1 ? '' : 's'}
                         </span>
                     )}
@@ -290,7 +297,7 @@ export default function CodeEditor({
                         ) : (
                             <ChevronUp className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                         )}
-                        <span className={`text-[11px] font-mono font-semibold ${errorCount > 0 ? 'text-rose-400' : warningCount > 0 ? 'text-amber-400' : 'text-emerald-400'}`}>
+                        <span className={`text-[11px] font-mono font-semibold truncate ${errorCount > 0 ? 'text-rose-400' : warningCount > 0 ? 'text-amber-400' : 'text-emerald-400'}`}>
                             {errorCount === 0 ? '✓' : '✕'} {errorCount} Error{errorCount === 1 ? '' : 's'} · {warningCount} Warning{warningCount === 1 ? '' : 's'}
                         </span>
                     </button>

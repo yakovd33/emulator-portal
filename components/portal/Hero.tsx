@@ -21,7 +21,7 @@ export default function Hero() {
                         <div className="flex flex-wrap items-center gap-3 pt-1">
                             <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-900/90 border border-slate-800 text-xs">
                                 <Layers className="w-4 h-4 text-sky-400" />
-                                <span className="font-mono font-bold text-slate-100">16+</span>
+                                <span className="font-mono font-bold text-slate-100">25+</span>
                                 <span className="text-slate-400">Architectures</span>
                             </div>
                             <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-900/90 border border-slate-800 text-xs">

@@ -29,7 +29,7 @@ export default function CatalogSidebar() {
                 </div>
                 <span className="mt-1 text-[10px] font-mono text-slate-600">Advertisement · 300×250</span>
             </div>
-            <div id="isa-widget" className="bg-slate-900/85 border border-slate-800 rounded-2xl p-4">
+            <div id="isa-widget" className="bg-slate-900/85 border border-slate-800 rounded-2xl p-4 scroll-mt-16">
                 <div className="flex items-center justify-between mb-3">
                     <div className="flex items-center gap-2">
                         <BookOpen className="w-4 h-4 text-indigo-400" />

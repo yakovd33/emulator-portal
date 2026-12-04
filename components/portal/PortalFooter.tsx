@@ -25,7 +25,7 @@ export default function PortalFooter() {
                     <span className="mt-1 text-[10px] font-mono text-slate-600">Advertisement · 970×90 / 728×90 Bottom Banner</span>
                 </div>
             </div>
-            <footer id="sponsor-footer" className="border-t border-slate-800/90 bg-[#080d1a]">
+            <footer id="sponsor-footer" className="border-t border-slate-800/90 bg-[#080d1a] scroll-mt-16">
                 <div className="max-w-[1440px] mx-auto px-4 sm:px-6 py-10">
                     <div className="grid grid-cols-2 md:grid-cols-5 gap-8 pb-8 border-b border-slate-800/80">
                         <div className="col-span-2 space-y-3">
@@ -53,6 +53,7 @@ export default function PortalFooter() {
                             <h4 className="text-xs font-bold uppercase tracking-wider text-slate-200 mb-3">Resources</h4>
                             <ul className="space-y-2 text-xs text-slate-400">
                                 <li><a href="#isa-widget" className="hover:text-sky-400 transition">ISA Documentation</a></li>
+                                <li><a href="/blog" className="hover:text-sky-400 transition">Engineering Blog</a></li>
                                 <li><ToastButton message="Embeddable iframe API docs coming soon." className="hover:text-sky-400 transition">API &amp; Classroom Embed · Coming Soon</ToastButton></li>
                                 <li><ToastButton message="Submit a new chip architecture via GitHub PR." className="hover:text-sky-400 transition">Submit a Chip</ToastButton></li>
                                 <li><a href="#tracks" className="hover:text-sky-400 transition">Engineering Tracks</a></li>
@@ -61,7 +62,7 @@ export default function PortalFooter() {
                         <div>
                             <h4 className="text-xs font-bold uppercase tracking-wider text-slate-200 mb-3">Portal &amp; Legal</h4>
                             <ul className="space-y-2 text-xs text-slate-400">
-                                <li><ToastButton message="Use the 'Ad Specs' switch in the top bar to inspect all IAB ad slots." className="hover:text-amber-300 transition">Sponsor / Advertise</ToastButton></li>
+                                <li><ToastButton message="Open Explore in the top bar and enable Ad Specs to inspect all IAB ad slots." className="hover:text-amber-300 transition">Sponsor / Advertise</ToastButton></li>
                                 <li><ToastButton message="Simulation runs locally in your browser. Vercel Web Analytics collects page-view data." className="hover:text-sky-400 transition">Privacy Policy</ToastButton></li>
                                 <li><ToastButton message="Terms of Service — MIT / Educational Portal License." className="hover:text-sky-400 transition">Terms of Service</ToastButton></li>
                             </ul>

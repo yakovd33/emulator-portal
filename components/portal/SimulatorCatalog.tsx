@@ -2,6 +2,7 @@
 
 import { Fragment, useState } from 'react';
 import { CATEGORIES, SIMULATORS, TRACKS } from '../../lib/simulators';
+import { searchDirectory } from '../../lib/directory';
 import SponsoredCard from './SponsoredCard';
 import SimulatorCard from './SimulatorCard';
 import { Compass, Search, SearchX } from 'lucide-react';
@@ -14,6 +15,7 @@ export default function SimulatorCatalog() {
     const [search, setSearch] = useState('');
     const [sort, setSort] = useState('popular');
     const query = search.trim().toLowerCase();
+    const tools = searchDirectory(query);
     const items = SIMULATORS.filter(sim => {
         if (track && !TRACKS[track].ids.includes(sim.id)) return false;
         if (onlyFavorites && !favorites.includes(sim.id)) return false;
@@ -39,7 +41,7 @@ export default function SimulatorCatalog() {
                 <div className="flex flex-col sm:flex-row gap-2.5">
                     <div className="relative flex-1">
                         <Search className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                        <input id="catalog-search" ref={searchInput} value={search} onChange={e => setSearch(e.target.value)} type="text" placeholder="Search by chip, vendor, ISA, or tag (e.g. 8051, RISC-V, 8-bit, verilog, stack)..." className="w-full bg-slate-950 border border-slate-700/90 focus:border-sky-500 rounded-xl pl-9 pr-9 py-2 text-xs sm:text-sm text-slate-100 placeholder-slate-500 outline-none transition" />
+                        <input id="catalog-search" ref={searchInput} value={search} onChange={e => setSearch(e.target.value)} type="text" placeholder="Search simulators and tools (e.g. 8051, RISC-V, resistor)..." className="w-full bg-slate-950 border border-slate-700/90 focus:border-sky-500 rounded-xl pl-9 pr-9 py-2 text-xs sm:text-sm text-slate-100 placeholder-slate-500 outline-none transition" />
                         <button id="btn-clear-search" onClick={() => { setSearch(''); searchInput.current?.focus(); }} type="button" className={`${search.trim() ? '' : 'hidden'} absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200 text-xs font-bold px-1`} aria-label="Clear search">✕</button>
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
@@ -79,11 +81,26 @@ export default function SimulatorCatalog() {
                     </Fragment>
                 ))}
             </div>
-            <div id="catalog-empty" className={`${items.length ? 'hidden' : ''} text-center py-14 px-4 rounded-2xl bg-slate-900/60 border border-slate-800`}>
+            {query && tools.length > 0 && (
+                <section aria-label="Tool directory search results" className="space-y-3">
+                    <h2 className="text-sm font-bold text-slate-200">Tool Directory ({tools.length})</h2>
+                    <p className="text-xs text-slate-400">Simulator filters and sorting do not apply to tools.</p>
+                    <ul className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+                        {tools.map((tool, index) => (
+                            <li key={`${tool.group}-${tool.section}-${tool.name}-${index}`} className="rounded-xl border border-slate-800 bg-slate-900/80 p-3 text-xs">
+                                {tool.href ? <a href={tool.href} className="font-semibold text-sky-300 hover:underline">{tool.name}</a> : <span className="font-semibold text-slate-300">{tool.name}</span>}
+                                <span className={`ml-2 ${tool.href ? 'text-emerald-300' : 'text-slate-500'}`}>{tool.href ? 'Live' : 'Coming Soon'}</span>
+                                <p className="mt-1 text-slate-500">{tool.group} · {tool.section}</p>
+                            </li>
+                        ))}
+                    </ul>
+                </section>
+            )}
+            <div id="catalog-empty" className={`${items.length || tools.length ? 'hidden' : ''} text-center py-14 px-4 rounded-2xl bg-slate-900/60 border border-slate-800`}>
                 <div className="w-12 h-12 rounded-xl bg-slate-800 flex items-center justify-center mx-auto mb-3">
                     <SearchX className="w-6 h-6 text-slate-400" />
                 </div>
-                <h3 className="text-sm font-bold text-slate-200">No matching chip simulators found</h3>
+                <h3 className="text-sm font-bold text-slate-200">No matching simulators or tools found</h3>
                 <p className="text-xs text-slate-400 mt-1">Try clearing your search query, category filter, or favorites toggle.</p>
                 <button id="btn-reset-filters" onClick={reset} type="button" className="mt-4 px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold transition">Reset All Filters</button>
             </div>
